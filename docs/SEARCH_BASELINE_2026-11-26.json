@@ -1,0 +1,57 @@
+{
+  "review_date": "2026-11-26",
+  "gsc_property": "sc-domain:glorystarwears.com",
+  "web_text_window": [
+    "2026-10-28",
+    "2026-11-24"
+  ],
+  "chart": {
+    "clicks": 18,
+    "impressions": 3740,
+    "displayed_ctr": "0.5%",
+    "average_position": 17.7
+  },
+  "index_overview": {
+    "indexed": 477,
+    "not_indexed": 441,
+    "underlying_report_date": "not captured"
+  },
+  "google_sitemap": {
+    "english": "submission confirmed; prior fetch error not yet cleared",
+    "language": "previous Success; last read 2026-11-18; not resubmitted"
+  },
+  "bing_sitemaps": "Both canonical sitemaps submitted 2026-11-26; Success for processing",
+  "bing_ai": {
+    "window": [
+      "2026-08-26",
+      "2026-11-25"
+    ],
+    "total_citations": 4,
+    "incoterms": 2,
+    "home": 1,
+    "failed_inspection": 1,
+    "grounding_queries": "No data available"
+  },
+  "semrush": {
+    "access": "existing browser session via sem.3ue.com",
+    "database": "US",
+    "positions_date": "2026-11-24",
+    "export": "Guru upgrade prompt; no paid export",
+    "data_type": "third-party estimates"
+  },
+  "new_backlinks_published": 0,
+  "deployment": {
+    "worker": "glorystarwear-site",
+    "version": "47be66e5-4a5f-47d1-a038-e71ca87d046d",
+    "origin": "https://glorystarwears.com",
+    "changed_public_assets": 21,
+    "live_checks": 23,
+    "live_errors": 0
+  },
+  "indexnow": {
+    "status": 200,
+    "url_count": 18,
+    "meaning": "URLs received; indexing not established"
+  },
+  "google_url_inspection": "Opened yoga-page inspection; result/individual indexing request not yet confirmed"
+}

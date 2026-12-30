@@ -1,0 +1,41 @@
+# French and Spanish OEM/ODM guide review — 2026-11-17
+
+## Evidence and purpose
+
+The verified Search Console export `outputs/gsc-performance-28d-20261109.json` covers October 11–November 7. The OEM/ODM guide had 155 impressions and zero clicks in English (average position 17.77), 68 impressions and zero clicks in French (70.15), and 44 impressions and zero clicks in Spanish (43.73). These are historical visibility signals, not results of this release or a current performance read.
+
+Inspection found substantive mistranslations in the French and Spanish guides: quotations became citations, light customization became light/illumination, a bill of materials became an invoice, and teamwear packing became player/software packaging. The guide already had a useful route form and comparison structure. This iteration makes the existing buying guidance understandable and keeps the commercial choices connected to the right inquiry.
+
+The work follows [Google's guidance on helpful content](https://developers.google.com/search/docs/fundamentals/creating-helpful-content) and [multilingual sites](https://developers.google.com/search/docs/specialty/international/managing-multi-regional-sites). Translation review, valid language links and readable navigation improve the implementation; they do not guarantee indexing, rankings or AI citations.
+
+## Changes
+
+- Reviewed 294 copy entries across the two guides: 143 visible/main/metadata entries and four accessibility/image descriptions per language. Clarified OEM specifications, ODM development, customization of an existing model, hybrid collections, quote scope, materials, size quantities, sample approval and production responsibilities. This is an agent editorial review, not an independently certified native-language review.
+- Made each H1 explicitly identify sportswear and the OEM/ODM choice. Existing accurate search titles remain unchanged. Search/Open Graph/Article descriptions agree. Six visible FAQs per edition remain synchronized with their schema, without adding FAQ entries or promising rich results.
+- Added page-scoped translation overrides to the existing locale builder. Reviewed terms override the global dictionary only on the named page and language. Explicit page-specific ISO date overrides keep the visible update date, its `datetime` attribute, Article modification date and localized sitemap at November 17. Original publication dates remain June 29. English and the other three translations retain their editorial dates.
+- During mobile QA, found that the French shared navigation called teamwear workwear and private label a private tag. Corrected four French and three Spanish shared labels. The labels update navigation in all 300 French/Spanish editions; the same terms also correct labels on their two customization pages. Other main content on those 298 editions is unchanged by the shared-term correction.
+- Desktop QA exposed an overly long brand subtitle and crowded navigation. Bound only the header subtitle with an ellipsis, retained its full accessible text and unchanged footer display, reduced top-navigation gaps, and used compact Russian navigation padding/type. The existing desktop/menu breakpoint and inquiry buttons are preserved. Geometry checks cover all six languages at 1440 and 1340 pixels plus the French/Russian 1281-pixel boundary; labels and actions do not overlap. At 390 pixels the French menu opens, exposes its correct labels and has no document overflow.
+- Stylesheet version is `20261117-1`, referenced by all 900 pages. The shared script remains `20261117-8`. English source content changes only by the stylesheet reference; JS, API, form values/requirements and receiver are unchanged. The English sitemap is byte-identical. Only the two reviewed localized sitemap dates change.
+
+No new public page, download, unsupported business promise, factory evidence, customer case, pricing, minimum quantity, lead time or backlink is added. The work does not imply a full linguistic review of the remaining site.
+
+## Verification
+
+- Locale schema tests now cover page/language isolation, global-dictionary precedence, input immutability, H1/Article/date agreement, preserved publication dates and rejection of invalid override scopes/values. The existing suite also checks localized visible FAQ/schema consistency and links. Nine tests pass.
+- Static audit covers 150 English pages and 147 source sitemap URLs. Locale audit covers 750 editions and 735 localized sitemap URLs. Both have zero errors. Crawl-route tests and product-routing checks pass.
+- Before shared-navigation changes, all 900 pre-release hashes were compared after reversing only the stylesheet reference. Exactly the French and Spanish OEM/ODM guides differed in content. A second baseline verifies that the shared-term update changes 300 navigation editions and only the two customization-page main sections. It does not rewrite other main content.
+- Form link targets, methods, option values, required controls and runtime UI dictionaries match the pre-review guide snapshots. Local native GET continuation selects private-label/OEM in French and teamwear/ODM in Spanish. Both mobile pages have no horizontal document overflow; their comparison tables scroll within labeled regions.
+- No real inquiry, customer data, CAPTCHA response, sales notification or outbound message is sent. Browser routing and service availability do not prove delivery of a real inquiry, analytics ingestion or a higher conversion rate.
+
+## Publication
+
+- Deployment `dpl_BDm49dgjJZghBo8ueiAJarKqhtRB` is Ready and aliased to https://glorystarwears.com . Deployment URL: https://glorystarwear-a7rw4wyoe-glorystarpack-s-projects.vercel.app . Package inspection and Vercel extraction confirm 1,865 regular public files. All inspected HTML, stylesheet, runtime, API and sitemap source hashes match. Internal source tools, documents, outputs and environment/Worker state remain excluded.
+- All 332 final live file/route checks pass. They include every one of the 300 French/Spanish editions, six-language home/contact/customization/OEM-guide/low-MOQ regressions, shared assets, robots, both sitemaps, two existing CSVs and private/unknown-path 404 probes. Public file responses match reviewed source bytes; pages carry stylesheet version `20261117-1` and runtime `20261117-8`. Guide identities, descriptions, six FAQs and dates pass their production checks.
+- `/api/lead` returns HTTP 200 and `configured: true`; the receiving-service health endpoint returns HTTP 200. No actual inquiry receipt or notification was tested.
+- Production mobile browser QA confirms French private-label/ODM and Spanish teamwear/light-customization continuations select the correct contact values. The Spanish menu displays `Tu marca`, `Uniformes de equipo` and `Planifica y verifica`. Both guide/contact flows have no document overflow. The live French desktop guide shows the reviewed definition, update date and decision cards with clear navigation. Screenshot: `outputs/oem-localization-live-20261117.jpg`; route evidence: `outputs/oem-localization-browser-live-20261117.json`.
+- Compared the pre-release live language sitemap with the new source: only the two reviewed guide dates change from November 9 to November 17, with no URL-set change. IndexNow accepted notifications for these two substantive guide URLs only. This is not Google indexing acceptance or proof of inclusion. Navigation and CSS changes were not used to request bulk indexing.
+- Temporary viewport overrides were reset and the owned preview server was stopped. The workflow did not send a real inquiry, solve a CAPTCHA or alter account/privacy settings.
+
+Artifacts: `outputs/oem-localization-{before,source,change-manifest,pre-navigation,navigation-review,header-check,mobile-menu,local-browser,static-audit,locale-audit,sitemap-date-check,package-check,deploy-manifest,live-check,browser-live,publication}-20261117.json`, reviewed copy TSV, guide before-snapshots, regression logs and IndexNow result. Source of the scoped edits: `scripts/locales/page-content-overrides.json`.
+
+Google indexing, natural traffic, AI citations and inquiry growth remain unmeasured for this iteration. No new Google inspection/request acceptance has been verified. Future results need a newer reporting window and qualified-inquiry evidence.

@@ -148,6 +148,10 @@ The language editions preserve every source page section and translate the visib
 copy into each selected language. Existing English download files retain their
 language label where the source file itself is English.
 
+The localized sitemap inherits substantive content dates from `sitemap.xml`; rebuilding does not change those dates. `python3 scripts/test_crawl_routes.py` checks canonical directory redirects, recovered legacy URLs, and stable date generation. `audit_locales.py` checks every localized sitemap date against its source entry.
+
+Use `scripts/locales/page-content-overrides.json` for reviewed terminology that belongs to a specific locale and page. Its shape is `locale → page key → source text → reviewed text`; these entries take precedence over the global content dictionary and an existing H1 only in that scope. Explicit ISO date entries apply to `datetime` attributes and schema `dateModified`, preserving publication dates. Record the same actual review date in `reviewed-lastmods.json`, keep visible date text consistent, and run `python3 scripts/test_locale_schema.py` after changes. Shared navigation labels belong in the existing global content maps.
+
 ## Local Preview
 
 From the project root:
@@ -173,6 +177,8 @@ python3 scripts/audit_static_site.py
 
 The audit validates canonicals, titles, descriptions, H1s, JSON-LD/visible FAQ parity, sitemap membership, local assets, internal targets, homepage reachability, click depth, hero-image preload coverage, and evidence-status boundaries for factory media and hypothetical planning examples.
 
+The quote checklist separates first-contact details from quotation and bulk-production requirements. Its native category selector continues to the localized inquiry form. Confirmed inquiry receipts survive refresh for 15 minutes in the same tab, display the inquiry ID, and explain how to send pending local files. Run `node scripts/test_product_routing.mjs` and `node scripts/test_lead_receipt.mjs` when changing these paths.
+
 After exporting a Search Console performance table, generate a prioritized opportunity report:
 
 ```bash
@@ -180,9 +186,29 @@ python3 scripts/analyze_search_console.py path/to/export.csv \
   --output reports/search-console-opportunities.md
 ```
 
+The analyzer accepts English and Simplified Chinese export columns. Its totals aggregate the supplied rows and may differ from property chart totals.
+
 See `docs/SEARCH_CONSOLE_RUNBOOK.md` for property setup, priority URL inspection, event mapping, and the weekly review loop.
 
 ## Deployment
+
+### Production: Cloudflare
+
+The production website is deployed with Workers Static Assets and a same-origin `/api/lead` gateway. Public HTML, images, CSS and JavaScript use static asset delivery. The existing Cloudflare Turnstile widget and `glorystarwear-leads` D1 database are retained. The separate `glorystarwear-www` Worker redirects `www` to the canonical apex domain.
+
+```bash
+python3 scripts/build_cloudflare_site.py
+node scripts/test_cloudflare_site.mjs
+node scripts/test_lead_flow.mjs
+node scripts/test_lead_receiver.mjs
+workers/lead-receiver/node_modules/.bin/wrangler deploy --config workers/site/wrangler.jsonc
+```
+
+The build stages only public files in ignored `dist/`, preserves `.html` paths, and translates existing redirects and headers from `vercel.json`. Never deploy the repository root as a static directory. Source, environment files, internal documents, reports, and Worker code must remain private. See `docs/CLOUDFLARE_HOSTING.md` for credentials, validation, deployment, and rollback.
+
+### Previous Vercel deployment
+
+Keep excluded directory rules in `.vercelignore` without a trailing slash (for example, `outputs`, `docs`, `scripts`, and `workers`). Before an archive upload, inspect `vercel deploy --dry --json`: excluded directories must not appear as directory entries. Vercel CLI 58.9.1 can recursively include the contents of such directory entries when using `--archive=tgz`, even when individual files are omitted from the dry-run manifest. A release staged from only the manifest's regular files avoids that issue.
 
 ### GitHub Pages
 
@@ -247,6 +273,8 @@ Campaign attribution keeps the initial landing URL, referrer (including an empty
 Run `node scripts/test_traffic_attribution.mjs` to check consent and source attribution, and `python3 scripts/test_locale_schema.py` to check localized structured data against visible page content. The locale generator preserves global company/website identities while localizing page URLs, breadcrumbs and FAQ answers.
 
 The inquiry form requires name, email, product, project details and consent; buyer type and order planning are optional. Explicit option values preserve product routing across all six languages. Run `node scripts/test_lead_flow.mjs`, `node scripts/test_product_routing.mjs` and `node scripts/test_lead_receiver.mjs` to verify the lead contract, localized product context and complete receiver storage within the 12,000-character message limit.
+
+The activewear, gym clothing and teamwear landing pages include native inquiry-route selectors. They carry the product and development route into the same-language contact page, including a "not sure yet" choice. A selection is an inquiry start, not a received lead. The secure form exposes an explicit connection retry after temporary initialization failures and preserves the buyer's entries; `node scripts/test_secure_connection.mjs` covers connection recovery and verification-script cleanup.
 
 ### IndexNow
 

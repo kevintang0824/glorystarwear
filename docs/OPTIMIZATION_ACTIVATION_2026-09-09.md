@@ -6,7 +6,7 @@
 
 ### 1. Google Search Console
 
-- 已用 `kevintang0824@gmail.com` 打开 `sc-domain:glorystarwears.com`。
+- 已使用公司授权的 Search Console 管理员账号打开 `sc-domain:glorystarwears.com`（账号信息记录在内部私密密码管理器中）。
 - 概览当前显示：81 个网页已编入索引、69 个网页未编入索引、累计 3 次网页搜索点击。
 - 线上验证文件 `https://glorystarwears.com/8022fa20d2ef4befc52093d274ae7687.txt` 返回 HTTP 200。
 - DNS TXT 中存在 Google 站点验证记录。

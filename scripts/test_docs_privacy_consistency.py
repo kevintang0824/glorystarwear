@@ -42,6 +42,8 @@ class DocsPrivacyAndGenerationConsistencyTests(unittest.TestCase):
         for required_doc in [
             ROOT / "docs" / "LEAD_FORM_SETUP.md",
             ROOT / "docs" / "CLOUDFLARE_HOSTING.md",
+            ROOT / "docs" / "SEARCH_CONSOLE_RUNBOOK.md",
+            ROOT / "docs" / "OPTIMIZATION_ACTIVATION_2026-09-09.md",
             ROOT / "docs" / "SEO_ITERATION_2026-11-27_LEGGINGS.md",
         ]:
             self.assertIn(required_doc, md_files)
@@ -61,28 +63,15 @@ class DocsPrivacyAndGenerationConsistencyTests(unittest.TestCase):
         self.assertEqual(broken, [], f"Broken relative Markdown links: {broken}")
 
     def test_docs_have_no_personal_gmail_direct_links_or_third_party_editor_emails(self):
-        # No file under docs/ may expose private Gmail webmail direct links or thread IDs.
-        for doc_path in sorted((ROOT / "docs").rglob("*")):
-            if not doc_path.is_file():
-                continue
+        # No file under docs/ may expose private Gmail webmail links, authuser params,
+        # personal Gmail accounts, or third-party personal/editor email addresses.
+        checked_docs = [p for p in sorted((ROOT / "docs").rglob("*")) if p.is_file()]
+        self.assertGreaterEqual(len(checked_docs), 50)
+        for doc_path in checked_docs:
             text = doc_path.read_text(encoding="utf-8", errors="replace")
             rel = doc_path.relative_to(ROOT).as_posix()
             self.assertNotIn("mail.google.com", text, f"Private Gmail webmail URL found in {rel}")
             self.assertNotIn("authuser=", text, f"Private authuser parameter found in {rel}")
-
-        # Outreach logs, November 2026 iteration records, and operational lead docs must
-        # never expose personal Gmail accounts or third-party editor email addresses.
-        scoped_docs = [
-            ROOT / "docs" / "brand-authority-outreach-log.csv",
-            ROOT / "docs" / "LEAD_FORM_SETUP.md",
-            ROOT / "docs" / "CLOUDFLARE_HOSTING.md",
-            *sorted((ROOT / "docs").glob("SEO_ITERATION_2026-11-*.md")),
-        ]
-        self.assertIn(ROOT / "docs" / "SEO_ITERATION_2026-11-27_LEGGINGS.md", scoped_docs)
-        for doc_path in scoped_docs:
-            self.assertTrue(doc_path.exists(), f"Expected doc missing: {doc_path}")
-            text = doc_path.read_text(encoding="utf-8")
-            rel = doc_path.relative_to(ROOT).as_posix()
             emails = sorted(set(EMAIL_RE.findall(text)))
             disallowed = [
                 email for email in emails

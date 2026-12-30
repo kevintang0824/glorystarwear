@@ -13,12 +13,12 @@ from typing import Iterable
 
 
 ALIASES = {
-    "query": {"query", "queries", "top queries", "search query"},
-    "page": {"page", "pages", "top pages", "landing page", "url"},
-    "clicks": {"clicks"},
-    "impressions": {"impressions"},
-    "ctr": {"ctr", "click through rate", "click-through rate"},
-    "position": {"position", "average position", "avg position"},
+    "query": {"query", "queries", "top queries", "search query", "热门查询", "查询数"},
+    "page": {"page", "pages", "top pages", "landing page", "url", "排名靠前的网页", "网页"},
+    "clicks": {"clicks", "点击次数"},
+    "impressions": {"impressions", "展示", "展示次数", "曝光次数"},
+    "ctr": {"ctr", "click through rate", "click-through rate", "点击率"},
+    "position": {"position", "average position", "avg position", "排名", "平均排名"},
 }
 
 BRAND_TERMS = ("glorystarwear", "glory star wear", "glory starwear", "glorystarwears")
@@ -188,6 +188,8 @@ def build_report(rows: list[SearchRow], source: Path, limit: int, minimum_impres
         f"- Impressions: {total_impressions:,}",
         f"- CTR: {overall_ctr:.1%}",
         f"- Impression-weighted position: {weighted_position:.1f}",
+        "",
+        "These totals aggregate supplied export rows, not the Search Console chart. Query privacy filtering and page aggregation can produce different totals. Separate query and page exports do not establish query-to-page associations.",
         "",
         "## Striking-distance opportunities",
         "",

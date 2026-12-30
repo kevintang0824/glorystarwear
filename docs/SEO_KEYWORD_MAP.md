@@ -1,6 +1,6 @@
 # GloryStarWear Search Intent Map
 
-Last updated: 2026-08-25
+Last updated: 2026-11-17
 
 ## Page Ownership Rule
 
@@ -30,6 +30,8 @@ Last updated: 2026-08-25
 | `/factory-video.html` | `sportswear factory media request checklist` and factory photo or video verification | Owns the request scope, named site, capture date, process and product relevance, continuity, authorization, observed facts, unverified gaps, and limitations for photos, clips, file sets, or live walkthroughs; it does not claim current media availability |
 | `/process.html` | `custom sportswear sampling process`, sample revisions, and production release | Owns sample-stage choice, sample IDs and revisions, approval evidence, open exceptions, the controlled bulk reference, production gates, QC, packing, and shipment |
 | `/products/private-label-gym-clothing.html` | `private label gym clothing` and `white label fitness clothing` | Existing-style white label route, private label collection development, OEM specifications, workout tops, bottoms, layers, labels, and packaging |
+| `/products/track-field-uniforms.html` | `custom track and field uniforms`, track singlets and race-kit sourcing | Owns event-specific garment trials, bib and school/sponsor layout, youth/adult fit references, warm-up layering, athlete packs and replacements. The running hub owns the broader running collection, and the roster guide owns allocation-file control. |
+| `/products/outdoor-training-outerwear.html` | `custom windbreakers` and `outdoor training outerwear` | Owns weather-use requirements, material evidence, shell/seam/closure review, layering, hood and movement checks, decoration/care approval and a scoped outerwear inquiry. Team warm-up jackets own the narrower club travel and warm-up garment program. |
 | `/products/youth-sportswear.html` | `custom youth sportswear manufacturer`, junior teamwear, and school or club youth apparel programs | Owns match, training, travel, staff, camp, and retail assortment roles; youth and adult size demand; roster ownership; allocation; player packs; delivery; and reorders. The youth-order blog owns physical try-on and order-release validation. |
 | `/products/private-label-sportswear-packaging.html` | `private label sportswear packaging supplier` and custom activewear packaging sourcing | Owns component supply and quotation across garment labels, hangtags, stickers, bags, mailers, boxes, inserts, SKU sorting, inner packs, cartons, and ecommerce preparation. The packaging-MOQ blog owns commitment and inventory-risk decisions; the packaging handoff resource owns released files, data, samples, and shipment control. |
 | `/products/custom-sublimated-teamwear.html` | `sublimated teamwear manufacturer` and full-color uniform sourcing | Owns the sublimation-only route: vector and panel artwork, sponsor layouts, personalization data, intended production fabric, physical color approval, and release evidence. The broad teamwear page owns multi-route season programs; the sublimation-color blog owns the complete target-to-output method; sport pages own garment construction. |

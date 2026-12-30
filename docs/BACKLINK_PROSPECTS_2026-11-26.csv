@@ -1,0 +1,7 @@
+﻿Priority,Channel,Verified entry,Route,Evidence,Landing page,Status,Constraint
+P1,Sewport,https://sewport.com/how-it-works-manufacturers,供应商资料,官方说明免费加入；MOQ、能力、作品资料可展示,https://glorystarwears.com/sportswear-manufacturer.html,准备资料；未注册发布,核实业务身份、服务范围、样品和图片授权；公开链接与属性待发布后验证
+P1,Sqetch,https://sqetch.co/pages/suppliers,企业资料及产品集合,官方说明免费加入、无佣金；支持制造商资料,https://glorystarwears.com/products/yoga-wear.html,准备资料；未注册发布,确认当前准入与字段；私域展示不计公开外链
+P2,FOURSOURCE,https://www.foursource.com/for-suppliers/,供应商展厅,官方提供企业资料/展厅；免费入门与付费展示需区分,https://glorystarwears.com/private-label-activewear-manufacturer.html,暂缓付费；未发布,Growth €2500、Enterprise €3900一次性为查看时标价；先验证资格和收益，未购买
+P2,Fibre2Fashion,https://www.fibre2fashion.com/business-solutions/b2b-membership,B2B资料或内容合作,官方提供会员曝光与付费方案,https://glorystarwears.com/resources/custom-sportswear-cost-lead-time.html,待评估；未发布,Premium $850/年、Corporate $1950/年为查看时标价；未购买
+P2,Reddit apparelstartup,https://www.reddit.com/r/apparelstartup/comments/1vuimlw/looking_for_a_production_fulfillment_partner_for/,讨论贡献,真实讨论提出单件发货、标签和包装需求,https://glorystarwears.com/blog/first-activewear-collection-manufacturing-checklist.html#production-and-fulfillment,仅研究和草稿；未回复私信,先读社区规则、披露关联；仅在允许且有帮助时附链接
+Exclude,Maker’s Row,https://app.makersrow.com/join-as-a-factory,制造商目录,页面主打美国制造商，当前不优先,,未注册,不把中国公司包装成美国工厂；资格及公开链接未确认
