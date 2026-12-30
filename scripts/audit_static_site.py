@@ -2666,13 +2666,17 @@ def main():
                 "Advertising storage, advertising user data, and ad personalization remain denied": "advertising consent disclosure",
                 "data-manage-analytics-consent": "analytics choice control",
                 "private Cloudflare D1 inquiry database": "secure lead storage disclosure",
+                "Cloudflare Workers": "Cloudflare Workers hosting and validation disclosure",
                 "Cloudflare Email Service sends the inquiry reference": "sales email notification disclosure",
+                "delivers sales notifications through Cloudflare Email Service": "third-party Cloudflare Email Service disclosure",
                 "365 days after receipt": "secure-form retention period",
                 "Cloudflare Turnstile": "automated-spam protection disclosure",
             }
             for marker, label in required_analytics_privacy_markers.items():
                 if marker not in source:
                     errors.append(f"{relative_name}: missing {label}")
+            if "vercel" in source.lower():
+                errors.append(f"{relative_name}: contains outdated Vercel hosting/validation disclosure")
 
         if "data-quote-form" in source:
             required_form_markers = {

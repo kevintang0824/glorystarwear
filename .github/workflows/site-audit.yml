@@ -25,12 +25,18 @@ jobs:
         run: python3 scripts/build_full_locales.py
       - name: Check localized structured data
         run: python3 scripts/test_locale_schema.py
+      - name: Check crawl routes and doc/privacy/generation consistency
+        run: |
+          python3 scripts/test_crawl_routes.py
+          python3 scripts/test_docs_privacy_consistency.py
       - name: Audit native language editions
         run: python3 scripts/audit_locales.py
       - name: Check generated language pages are current
         run: git diff --exit-code
-      - name: Test Vercel lead contract
-        run: node scripts/test_lead_flow.mjs
+      - name: Test Cloudflare site and lead contract
+        run: |
+          node scripts/test_cloudflare_site.mjs
+          node scripts/test_lead_flow.mjs
       - name: Test inquiry connection, submission and receipt recovery
         run: |
           node scripts/test_secure_connection.mjs
