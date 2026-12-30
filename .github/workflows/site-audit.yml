@@ -31,6 +31,11 @@ jobs:
         run: git diff --exit-code
       - name: Test Vercel lead contract
         run: node scripts/test_lead_flow.mjs
+      - name: Test inquiry connection, submission and receipt recovery
+        run: |
+          node scripts/test_secure_connection.mjs
+          node scripts/test_submission_recovery.mjs
+          node scripts/test_lead_receipt.mjs
       - name: Test consent and traffic attribution
         run: node scripts/test_traffic_attribution.mjs
       - name: Test product routing and receiver preservation

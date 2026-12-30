@@ -11,6 +11,7 @@ from __future__ import annotations
 from html import escape, unescape
 from html.parser import HTMLParser
 from pathlib import Path
+from datetime import date
 from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
 import json
 import re
@@ -246,6 +247,33 @@ def load_content(locale: str) -> dict[str, str]:
     return json.loads(path.read_text())
 
 
+def load_page_content_overrides() -> dict[str, dict[str, dict[str, str]]]:
+    """Keep reviewed terminology local to the page where it has that meaning."""
+    path = ROOT / "scripts/locales/page-content-overrides.json"
+    if not path.exists():
+        return {}
+    overrides = json.loads(path.read_text())
+    if not isinstance(overrides, dict):
+        raise ValueError("Page content overrides must be a locale mapping")
+    for locale, pages in overrides.items():
+        if locale not in LOCALES or not isinstance(pages, dict):
+            raise ValueError(f"Invalid page content locale: {locale}")
+        for key, entries in pages.items():
+            if key not in PAGES or not isinstance(entries, dict):
+                raise ValueError(f"Invalid page content scope: {locale}/{key}")
+            if any(not isinstance(source, str) or not source.strip()
+                   or not isinstance(translated, str) or not translated.strip()
+                   for source, translated in entries.items()):
+                raise ValueError(f"Invalid page content entry: {locale}/{key}")
+            for source, translated in entries.items():
+                if re.fullmatch(r"\d{4}-\d{2}-\d{2}", source):
+                    date.fromisoformat(translated)
+    return overrides
+
+
+PAGE_CONTENT_OVERRIDES = load_page_content_overrides()
+
+
 def old_h1(locale: str, key: str) -> str | None:
     """Keep the already-reviewed page heading translations when available."""
     path = ROOT / locale / f"{key}.html"
@@ -255,6 +283,45 @@ def old_h1(locale: str, key: str) -> str | None:
     if not match:
         return None
     return re.sub(r"<[^>]+>", "", unescape(match.group(1))).strip() or None
+
+
+def reviewed_h1(locale: str, key: str) -> str | None:
+    return (PAGE_CONTENT_OVERRIDES.get(locale, {}).get(key, {}).get(SOURCES[key].h1)
+            or old_h1(locale, key))
+
+
+def load_locale_revisions() -> dict[str, dict[str, str]]:
+    """Explicit editorial reviews, independent of generator execution dates."""
+    path = ROOT / "scripts/locales/reviewed-lastmods.json"
+    if not path.exists():
+        return {}
+    revisions = json.loads(path.read_text())
+    for locale, pages in revisions.items():
+        if locale not in LOCALES or not isinstance(pages, dict):
+            raise ValueError(f"Unknown locale revision: {locale}")
+        for key, modified in pages.items():
+            if key not in PAGES or SOURCES[key].noindex:
+                raise ValueError(f"Revision is not an indexable page: {locale}/{key}")
+            if not isinstance(modified, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", modified):
+                raise ValueError(f"Invalid editorial date: {locale}/{key}")
+            date.fromisoformat(modified)
+    return revisions
+
+
+LOCALE_REVISIONS = load_locale_revisions()
+
+
+def latest_editorial_date(source_date: str | None, reviewed_date: str | None) -> str | None:
+    candidates = []
+    for value in (source_date, reviewed_date):
+        if not value:
+            continue
+        try:
+            date.fromisoformat(value)
+        except ValueError:
+            continue
+        candidates.append(value)
+    return max(candidates, default=None)
 
 
 def translatable(value: str) -> bool:
@@ -326,7 +393,7 @@ def localized_srcset(current_key: str, value: str) -> str:
 
 
 TOKEN_RE = re.compile(r"<!--[\s\S]*?-->|<![^>]*>|<script\b[\s\S]*?</script>|<style\b[\s\S]*?</style>|<svg\b[\s\S]*?</svg>|<[^>]+>|[^<]+", re.I)
-ATTR_RE = re.compile(r"\b(alt|title|placeholder|aria-label|aria-description|content|src|srcset|imagesrcset|href)=(['\"])(.*?)\2", re.I | re.S)
+ATTR_RE = re.compile(r"\b(alt|title|placeholder|aria-label|aria-description|content|src|srcset|imagesrcset|href|datetime)=(['\"])(.*?)\2", re.I | re.S)
 
 
 def replace_tag(tag: str, current_key: str, locale: str, content: dict[str, str]) -> str:
@@ -351,7 +418,9 @@ def replace_tag(tag: str, current_key: str, locale: str, content: dict[str, str]
             translatable_meta = {"description", "og:title", "og:description", "og:image:alt", "twitter:title", "twitter:description", "twitter:image:alt"}
             if meta_key not in translatable_meta:
                 return match.group(0)
-        if attr_name.lower() in ("src", "href"):
+        if attr_name.lower() == "datetime":
+            value = PAGE_CONTENT_OVERRIDES.get(locale, {}).get(current_key, {}).get(value, value)
+        elif attr_name.lower() in ("src", "href"):
             value = localized_asset_url(current_key, value)
         elif attr_name.lower() in ("srcset", "imagesrcset"):
             value = localized_srcset(current_key, value)
@@ -512,7 +581,10 @@ def localize_schema(value, key: str, locale: str, content: dict[str, str], faq_p
         if types.intersection(SCHEMA_PAGE_TYPES):
             result["inLanguage"] = LOCALES[locale][0]
             if value.get("name") == SOURCES[key].h1:
-                result["name"] = old_h1(locale, key) or translate_text(SOURCES[key].h1, content)
+                result["name"] = reviewed_h1(locale, key) or translate_text(SOURCES[key].h1, content)
+            reviewed = LOCALE_REVISIONS.get(locale, {}).get(key)
+            if reviewed and result.get("url") == ORIGIN + locale_route(key, locale):
+                result["dateModified"] = latest_editorial_date(result.get("dateModified"), reviewed)
         if "Question" in types:
             pair = faq_pairs.get(" ".join(str(value.get("name", "")).split()))
             if pair:
@@ -522,6 +594,8 @@ def localize_schema(value, key: str, locale: str, content: dict[str, str], faq_p
                     result["acceptedAnswer"] = {**answer, "text": pair[1]}
         return result
     if isinstance(value, str):
+        if field == "dateModified":
+            return PAGE_CONTENT_OVERRIDES.get(locale, {}).get(key, {}).get(value, value)
         if value.startswith(("https://", "http://", "/", "#")) and field != "@context":
             return localized_schema_url(value, key, locale)
         if field in SCHEMA_TEXT_FIELDS:
@@ -555,7 +629,8 @@ def replace_html(source: str, key: str, locale: str, content: dict[str, str]) ->
         content = {**content, "About": COMPANY_TEXT[locale]["About"]}
     if key == "index":
         content = {**content, **COMPANY_TEXT.get(locale, {})}
-    translated_h1 = old_h1(locale, key)
+    content = {**content, **PAGE_CONTENT_OVERRIDES.get(locale, {}).get(key, {})}
+    translated_h1 = reviewed_h1(locale, key)
     text_nodes = 0
 
     def token(match):
@@ -607,6 +682,37 @@ def replace_html(source: str, key: str, locale: str, content: dict[str, str]) ->
     return localize_schema_blocks(source, rendered, key, locale, content)
 
 
+def language_sitemap(source_sitemap: Path, revisions=None) -> ET.Element:
+    """Use source changes and explicit locale reviews, never the build clock.
+
+    Each edition inherits source content changes and may have a later, recorded
+    translation review. Missing or invalid dates are omitted rather than invented.
+    """
+    revisions = LOCALE_REVISIONS if revisions is None else revisions
+    ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+    lastmods = {}
+    for node in ET.parse(source_sitemap).getroot().findall("s:url", ns):
+        modified = node.findtext("s:lastmod", default="", namespaces=ns)
+        try:
+            date.fromisoformat(modified)
+        except ValueError:
+            continue
+        lastmods[node.findtext("s:loc", namespaces=ns)] = modified
+    sitemap_root = ET.Element("urlset", xmlns=ns["s"])
+    for locale in LOCALE_ORDER:
+        for key in PAGES:
+            if SOURCES[key].noindex:
+                continue
+            node = ET.SubElement(sitemap_root, "url")
+            ET.SubElement(node, "loc").text = ORIGIN + locale_route(key, locale)
+            modified = latest_editorial_date(
+                lastmods.get(ORIGIN + route_for(key)), revisions.get(locale, {}).get(key)
+            )
+            if modified:
+                ET.SubElement(node, "lastmod").text = modified
+    return sitemap_root
+
+
 def build() -> None:
     for locale in LOCALE_ORDER:
         content = load_content(locale)
@@ -614,13 +720,7 @@ def build() -> None:
             destination = ROOT / locale / f"{key}.html"
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_text(replace_html(source_for(key).read_text(), key, locale, content))
-    sitemap_root = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
-    for locale in LOCALE_ORDER:
-        for key in PAGES:
-            if SOURCES[key].noindex:
-                continue
-            node = ET.SubElement(sitemap_root, "url")
-            ET.SubElement(node, "loc").text = ORIGIN + locale_route(key, locale)
+    sitemap_root = language_sitemap(ROOT / "sitemap.xml")
     ET.indent(sitemap_root)
     ET.ElementTree(sitemap_root).write(ROOT / "sitemap-languages.xml", encoding="utf-8", xml_declaration=True)
     print(f"Built {len(PAGES) * len(LOCALE_ORDER)} complete static language pages.")

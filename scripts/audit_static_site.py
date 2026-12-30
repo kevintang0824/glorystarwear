@@ -19,8 +19,8 @@ from site_chrome import site_footer_markup, site_header_markup
 
 ROOT = Path(__file__).resolve().parent.parent
 PRODUCTION_ORIGIN = "https://glorystarwears.com"
-EXPECTED_SCRIPT_VERSION = "20261030-2"
-EXPECTED_FORM_STYLE_VERSION = "20261030-1"
+EXPECTED_SCRIPT_VERSION = "20261223-1"
+EXPECTED_FORM_STYLE_VERSION = "20261117-1"
 CATALOG_PATH = ROOT / "scripts" / "product_expansion_catalog.json"
 CATALOG_ITEMS = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
 CATALOG_SLUG_LIST = [item["slug"] for item in CATALOG_ITEMS]
@@ -33,7 +33,7 @@ RULE_SOURCE_PRODUCT_SLUGS = frozenset(
 NON_CONCRETE_PRODUCT_SLUGS = {"index", "lookbook", "new-products", "more-sports", "catalog"}
 BASE_CONCRETE_PRODUCT_COUNT = 59
 EXPECTED_CONCRETE_PRODUCT_COUNT = BASE_CONCRETE_PRODUCT_COUNT + len(EXPANDED_PRODUCT_SLUGS)
-BASE_QUOTE_PRODUCT_OPTION_COUNT = 33
+BASE_QUOTE_PRODUCT_OPTION_COUNT = 40
 EXPECTED_QUOTE_PRODUCT_OPTION_COUNT = BASE_QUOTE_PRODUCT_OPTION_COUNT + len(EXPANDED_PRODUCT_SLUGS)
 GENERATED_PRODUCT_MARKER_RE = re.compile(
     r"<!-- GENERATED_PRODUCT_PAGE:([a-z0-9]+(?:-[a-z0-9]+)*) -->"
@@ -825,7 +825,7 @@ def main():
         'trackEvent("quote_progress"': "quote completion milestone analytics",
         'trackEvent("quote_validation_error"': "quote validation analytics",
         "initializeSecureSubmission": "near-viewport secure form initialization",
-        'skipLink.textContent = "Skip to main content"': "site-wide skip link",
+        'skipLink.textContent = localeText("skip_main", "Skip to main content")': "localized site-wide skip link",
         "setupProductDetailExplorer": "product detail explorer",
         "productDirectionStorageKey": "product-direction inquiry handoff",
         'trackEvent("product_detail_view"': "product-detail view analytics",
@@ -833,7 +833,7 @@ def main():
         'trackEvent("product_direction_quote_select"': "product-direction quote analytics",
         'image.dataset.evidenceStatus = "illustrative"': "illustrative product-media status",
         "Real style-specific image not yet provided": "honest five-view evidence placeholders",
-        'bar.setAttribute("aria-label", "Quick product actions")': "accessible mobile product actions",
+        'bar.setAttribute("aria-label", localeText("quick_actions_label", "Quick product actions"))': "localized accessible mobile product actions",
         "fabricShortlistStorageKey": "fabric-shortlist session handoff",
         'trackEvent("fabric_shortlist_quote"': "fabric-shortlist quote analytics",
         'trackEvent("quote_reference_link_added"': "reference-link analytics",
@@ -1407,7 +1407,7 @@ def main():
                 "private-label-activewear-collection-planner.csv": "activewear collection planner link",
                 'data-resource-download="private-label-activewear-collection-planner"': "activewear planner download tracking",
                 '"@type": "DigitalDocument"': "activewear planner document schema",
-                '"dateModified": "2026-10-30"': "current activewear page modification date",
+                '"dateModified": "2026-11-09"': "current activewear page modification date",
                 "us-clothing-label-requirements-private-label.html": "U.S. clothing-label article link",
             }
             for marker, label in required_activewear_markers.items():
@@ -1433,7 +1433,7 @@ def main():
             required_resource_index_markers = {
                 "activewear-seam-stitch-construction-guide.html": "seam and stitch guide discovery link",
                 "first-activewear-collection-manufacturing-checklist.html": "first collection guide discovery link",
-                '"dateModified":"2026-09-09"': "current resource library modification date",
+                '"dateModified":"2026-11-16"': "current resource library modification date",
             }
             for marker, label in required_resource_index_markers.items():
                 if marker not in source:
@@ -1478,7 +1478,7 @@ def main():
                 '"@type":"BlogPosting"': "first collection BlogPosting schema",
                 '"@type":"DigitalDocument"': "first collection planner document schema",
                 '"isAccessibleForFree":true': "free first collection planner disclosure",
-                '"dateModified":"2026-08-29"': "current first collection modification date",
+                '"dateModified":"2026-11-26"': "current first collection modification date",
                 "There is no universal number": "visible universal style-count limitation",
                 "activewear-seam-stitch-construction-guide.html": "seam construction handoff",
                 "feed.xml": "RSS feed discovery",
@@ -1620,7 +1620,7 @@ def main():
                 "activewear-leggings-quality-test-checklist.csv": "leggings test checklist link",
                 'data-resource-download="activewear-leggings-quality-test-checklist"': "leggings checklist download tracking",
                 '"@type":"BlogPosting"': "blog posting structured data",
-                '"dateModified":"2026-08-09"': "current article modification date",
+                '"dateModified":"2026-11-27"': "current article modification date",
                 "one black base-size sample cannot prove": "visible test-scope limitation",
             }
             for marker, label in required_leggings_test_markers.items():
@@ -1756,7 +1756,7 @@ def main():
                 "volleyball-uniform-rules-checklist.html": "volleyball rules article link",
                 "Seven program roles": "program-role separation",
                 "Eight planning gates": "season planning workflow",
-                '"dateModified":"2026-08-28"': "current page modification date",
+                '"dateModified":"2026-11-09"': "current page modification date",
             }
             for marker, label in required_volleyball_program_markers.items():
                 if marker not in source:
@@ -1769,7 +1769,7 @@ def main():
                 'data-resource-download="volleyball-uniform-ruleset-approval-checklist"': "volleyball checklist download tracking",
                 "Eight sample checks": "physical uniform approval workflow",
                 '"@type":"DigitalDocument"': "volleyball checklist document schema",
-                '"dateModified":"2026-08-10"': "current page modification date",
+                '"dateModified":"2026-11-09"': "current page modification date",
             }
             for marker, label in required_volleyball_uniform_markers.items():
                 if marker not in source:
@@ -2359,7 +2359,7 @@ def main():
                 "Send Gym Clothing Brief": "gym inquiry CTA",
                 '"@type":"Service"': "gym manufacturing Service schema",
                 '"isAccessibleForFree":true': "free gym planner disclosure",
-                '"dateModified":"2026-08-28"': "current gym program modification date",
+                '"dateModified":"2026-11-26"': "current gym program modification date",
             }
             for marker, label in required_gym_program_markers.items():
                 if marker not in source:
@@ -2371,7 +2371,7 @@ def main():
                 "Compare Cost &amp; Lead-Time Assumptions": "one-stop commercial handoff",
                 "WhatsApp the Product List": "one-stop WhatsApp CTA",
                 '"provider": { "@id": "https://glorystarwears.com/#organization" }': "organization reference in Service schema",
-                '"dateModified": "2026-08-28"': "current one-stop modification date",
+                '"dateModified": "2026-11-09"': "current one-stop modification date",
             }
             for marker, label in required_one_stop_markers.items():
                 if marker not in source:

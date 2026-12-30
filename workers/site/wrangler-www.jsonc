@@ -1,0 +1,12 @@
+{
+  "$schema": "../lead-receiver/node_modules/wrangler/config-schema.json",
+  "name": "glorystarwear-www",
+  "account_id": "788c4780c84ff8837372a4dd08a5ec9f",
+  "main": "www-redirect.js",
+  "compatibility_date": "2026-08-14",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "www.glorystarwears.com", "custom_domain": true }
+  ]
+}

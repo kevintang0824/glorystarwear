@@ -84,8 +84,10 @@ try {
   });
 
   const deliveryCalls = [];
+  const verificationKeys = [];
   globalThis.fetch = async (url, options) => {
     if (String(url).includes("/turnstile/v0/siteverify")) {
+      verificationKeys.push(new URLSearchParams(options.body).get("idempotency_key"));
       return {
         ok: true,
         status: 200,
@@ -108,6 +110,36 @@ try {
   assert.equal(deliveredEvent.event, "lead.created");
   assert.equal(deliveredEvent.lead.leadId, validLead.submissionId);
   assert.deepEqual(deliveredEvent.lead.briefReadiness, validLead.briefReadiness);
+
+  const searchAppLead = {
+    ...validLead,
+    referrer: "android-app://com.google.android.googlequicksearchbox/https/www.google.com",
+    trafficChannel: "organic_search",
+    trafficSource: "google",
+    message: `${validLead.message}\n\nAttribution Basis: referrer`,
+  };
+  const searchAppResponse = new MockResponse();
+  await leadHandler(request("POST", searchAppLead), searchAppResponse);
+  assert.equal(searchAppResponse.statusCode, 201);
+  const searchAppEvent = JSON.parse(deliveryCalls.at(-1).options.body);
+  assert.equal(searchAppEvent.lead.referrer, searchAppLead.referrer);
+  assert.equal(searchAppEvent.lead.trafficChannel, "organic_search");
+  assert.equal(searchAppEvent.lead.trafficSource, "google");
+  assert.ok(searchAppEvent.lead.message.endsWith("Attribution Basis: referrer"));
+
+  assert.match(verificationKeys[0], /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.equal(verificationKeys[0], verificationKeys[1], "The same token and inquiry retain the same verification retry key");
+  const renewedLead = { ...validLead, turnstileToken: "synthetic-renewed-token" };
+  const renewedResponse = new MockResponse();
+  await leadHandler(request("POST", renewedLead), renewedResponse);
+  assert.equal(renewedResponse.statusCode, 201);
+  const renewedKey = verificationKeys.at(-1);
+  assert.notEqual(renewedKey, verificationKeys[0], "A renewed token gets its own validation key");
+  assert.equal(JSON.parse(deliveryCalls.at(-1).options.body).lead.leadId, validLead.submissionId, "Verification renewal must not change the persisted inquiry ID");
+  const repeatedRenewal = new MockResponse();
+  await leadHandler(request("POST", renewedLead), repeatedRenewal);
+  assert.equal(repeatedRenewal.statusCode, 201);
+  assert.equal(verificationKeys.at(-1), renewedKey);
 
   const legacyLead = { ...validLead };
   delete legacyLead.payloadVersion;

@@ -46,6 +46,311 @@
       "source": "/blog/index.html",
       "destination": "/blog/",
       "permanent": true
+    },
+    {
+      "source": "/fr",
+      "destination": "/fr/",
+      "permanent": true
+    },
+    {
+      "source": "/fr/index.html",
+      "destination": "/fr/",
+      "permanent": true
+    },
+    {
+      "source": "/fr/products",
+      "destination": "/fr/products/",
+      "permanent": true
+    },
+    {
+      "source": "/fr/products/index.html",
+      "destination": "/fr/products/",
+      "permanent": true
+    },
+    {
+      "source": "/fr/resources",
+      "destination": "/fr/resources/",
+      "permanent": true
+    },
+    {
+      "source": "/fr/resources/index.html",
+      "destination": "/fr/resources/",
+      "permanent": true
+    },
+    {
+      "source": "/fr/blog",
+      "destination": "/fr/blog/",
+      "permanent": true
+    },
+    {
+      "source": "/fr/blog/index.html",
+      "destination": "/fr/blog/",
+      "permanent": true
+    },
+    {
+      "source": "/fr/assets/downloads/teamwear-roster-packing-template.csv",
+      "destination": "/assets/downloads/teamwear-roster-packing-template.csv",
+      "permanent": true
+    },
+    {
+      "source": "/es",
+      "destination": "/es/",
+      "permanent": true
+    },
+    {
+      "source": "/es/index.html",
+      "destination": "/es/",
+      "permanent": true
+    },
+    {
+      "source": "/es/products",
+      "destination": "/es/products/",
+      "permanent": true
+    },
+    {
+      "source": "/es/products/index.html",
+      "destination": "/es/products/",
+      "permanent": true
+    },
+    {
+      "source": "/es/resources",
+      "destination": "/es/resources/",
+      "permanent": true
+    },
+    {
+      "source": "/es/resources/index.html",
+      "destination": "/es/resources/",
+      "permanent": true
+    },
+    {
+      "source": "/es/blog",
+      "destination": "/es/blog/",
+      "permanent": true
+    },
+    {
+      "source": "/es/blog/index.html",
+      "destination": "/es/blog/",
+      "permanent": true
+    },
+    {
+      "source": "/es/assets/downloads/teamwear-roster-packing-template.csv",
+      "destination": "/assets/downloads/teamwear-roster-packing-template.csv",
+      "permanent": true
+    },
+    {
+      "source": "/pt",
+      "destination": "/pt/",
+      "permanent": true
+    },
+    {
+      "source": "/pt/index.html",
+      "destination": "/pt/",
+      "permanent": true
+    },
+    {
+      "source": "/pt/products",
+      "destination": "/pt/products/",
+      "permanent": true
+    },
+    {
+      "source": "/pt/products/index.html",
+      "destination": "/pt/products/",
+      "permanent": true
+    },
+    {
+      "source": "/pt/resources",
+      "destination": "/pt/resources/",
+      "permanent": true
+    },
+    {
+      "source": "/pt/resources/index.html",
+      "destination": "/pt/resources/",
+      "permanent": true
+    },
+    {
+      "source": "/pt/blog",
+      "destination": "/pt/blog/",
+      "permanent": true
+    },
+    {
+      "source": "/pt/blog/index.html",
+      "destination": "/pt/blog/",
+      "permanent": true
+    },
+    {
+      "source": "/pt/assets/downloads/teamwear-roster-packing-template.csv",
+      "destination": "/assets/downloads/teamwear-roster-packing-template.csv",
+      "permanent": true
+    },
+    {
+      "source": "/ru",
+      "destination": "/ru/",
+      "permanent": true
+    },
+    {
+      "source": "/ru/index.html",
+      "destination": "/ru/",
+      "permanent": true
+    },
+    {
+      "source": "/ru/products",
+      "destination": "/ru/products/",
+      "permanent": true
+    },
+    {
+      "source": "/ru/products/index.html",
+      "destination": "/ru/products/",
+      "permanent": true
+    },
+    {
+      "source": "/ru/resources",
+      "destination": "/ru/resources/",
+      "permanent": true
+    },
+    {
+      "source": "/ru/resources/index.html",
+      "destination": "/ru/resources/",
+      "permanent": true
+    },
+    {
+      "source": "/ru/blog",
+      "destination": "/ru/blog/",
+      "permanent": true
+    },
+    {
+      "source": "/ru/blog/index.html",
+      "destination": "/ru/blog/",
+      "permanent": true
+    },
+    {
+      "source": "/ru/assets/downloads/teamwear-roster-packing-template.csv",
+      "destination": "/assets/downloads/teamwear-roster-packing-template.csv",
+      "permanent": true
+    },
+    {
+      "source": "/zh-cn",
+      "destination": "/zh-cn/",
+      "permanent": true
+    },
+    {
+      "source": "/zh-cn/index.html",
+      "destination": "/zh-cn/",
+      "permanent": true
+    },
+    {
+      "source": "/zh-cn/products",
+      "destination": "/zh-cn/products/",
+      "permanent": true
+    },
+    {
+      "source": "/zh-cn/products/index.html",
+      "destination": "/zh-cn/products/",
+      "permanent": true
+    },
+    {
+      "source": "/zh-cn/resources",
+      "destination": "/zh-cn/resources/",
+      "permanent": true
+    },
+    {
+      "source": "/zh-cn/resources/index.html",
+      "destination": "/zh-cn/resources/",
+      "permanent": true
+    },
+    {
+      "source": "/zh-cn/blog",
+      "destination": "/zh-cn/blog/",
+      "permanent": true
+    },
+    {
+      "source": "/zh-cn/blog/index.html",
+      "destination": "/zh-cn/blog/",
+      "permanent": true
+    },
+    {
+      "source": "/zh-cn/assets/downloads/teamwear-roster-packing-template.csv",
+      "destination": "/assets/downloads/teamwear-roster-packing-template.csv",
+      "permanent": true
+    },
+    {
+      "source": "/products/basketball-uniforms.html",
+      "destination": "/products/basketball-wear.html",
+      "permanent": true
+    },
+    {
+      "source": "/fr/products/basketball-uniforms.html",
+      "destination": "/fr/products/basketball-wear.html",
+      "permanent": true
+    },
+    {
+      "source": "/es/products/basketball-uniforms.html",
+      "destination": "/es/products/basketball-wear.html",
+      "permanent": true
+    },
+    {
+      "source": "/pt/products/basketball-uniforms.html",
+      "destination": "/pt/products/basketball-wear.html",
+      "permanent": true
+    },
+    {
+      "source": "/ru/products/basketball-uniforms.html",
+      "destination": "/ru/products/basketball-wear.html",
+      "permanent": true
+    },
+    {
+      "source": "/zh-cn/products/basketball-uniforms.html",
+      "destination": "/zh-cn/products/basketball-wear.html",
+      "permanent": true
+    },
+    {
+      "source": "/fr/assets/downloads/private-label-activewear-collection-planner.csv",
+      "destination": "/assets/downloads/private-label-activewear-collection-planner.csv",
+      "permanent": true
+    },
+    {
+      "source": "/fr/assets/downloads/sportswear-collection-development-brief.csv",
+      "destination": "/assets/downloads/sportswear-collection-development-brief.csv",
+      "permanent": true
+    },
+    {
+      "source": "/es/assets/downloads/private-label-activewear-collection-planner.csv",
+      "destination": "/assets/downloads/private-label-activewear-collection-planner.csv",
+      "permanent": true
+    },
+    {
+      "source": "/es/assets/downloads/sportswear-collection-development-brief.csv",
+      "destination": "/assets/downloads/sportswear-collection-development-brief.csv",
+      "permanent": true
+    },
+    {
+      "source": "/pt/assets/downloads/private-label-activewear-collection-planner.csv",
+      "destination": "/assets/downloads/private-label-activewear-collection-planner.csv",
+      "permanent": true
+    },
+    {
+      "source": "/pt/assets/downloads/sportswear-collection-development-brief.csv",
+      "destination": "/assets/downloads/sportswear-collection-development-brief.csv",
+      "permanent": true
+    },
+    {
+      "source": "/ru/assets/downloads/private-label-activewear-collection-planner.csv",
+      "destination": "/assets/downloads/private-label-activewear-collection-planner.csv",
+      "permanent": true
+    },
+    {
+      "source": "/ru/assets/downloads/sportswear-collection-development-brief.csv",
+      "destination": "/assets/downloads/sportswear-collection-development-brief.csv",
+      "permanent": true
+    },
+    {
+      "source": "/zh-cn/assets/downloads/private-label-activewear-collection-planner.csv",
+      "destination": "/assets/downloads/private-label-activewear-collection-planner.csv",
+      "permanent": true
+    },
+    {
+      "source": "/zh-cn/assets/downloads/sportswear-collection-development-brief.csv",
+      "destination": "/assets/downloads/sportswear-collection-development-brief.csv",
+      "permanent": true
     }
   ],
   "headers": [

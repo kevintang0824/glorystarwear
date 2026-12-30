@@ -1,15 +1,23 @@
 # GloryStarWear Server Lead Form Setup
 
-Updated: 2026-10-30
+Updated: 2026-11-25
+
+Production hosting moved to Cloudflare Workers Static Assets on 2026-11-25. `/api/lead` now runs through `workers/site/index.js`, which adapts Web Requests to the existing validation and delivery contract in `api/lead.js` using request-scoped bindings. The Turnstile widget, private receiver, D1 database, and confirmed inquiry receipt contract are retained. Historical Vercel references below describe the prior deployment; see `CLOUDFLARE_HOSTING.md` for current operations.
 
 ## Current behavior
 
 - The Contact page starts with five essentials: name, email, product interest, a short project description, and inquiry consent. Buyer type, development route, order details, reference materials, and contact preferences are optional.
 - The secure server submit button is displayed only when the Vercel endpoint reports that the receiving webhook and Cloudflare Turnstile are configured and the verification widget initializes.
+- A failed availability check or verification-script load exposes a localized retry button. Retrying preserves the current form entries, shares an in-flight initialization, and reloads a failed verification script with a fresh callback. Pressing Enter does not silently switch the buyer to WhatsApp when secure submission is unavailable.
 - Secure submission requires a valid Turnstile token. Vercel checks the allowed origin, required fields, consent, token verification, and the verification hostname before forwarding the inquiry.
 - The authenticated Worker stores the inquiry in D1 before returning success. Its email-hash rate limit allows at most five attempts per 15-minute bucket, and stored inquiries expire after 365 days.
-- `lead_submit_success` is recorded after a confirmed server response; GA4 receives `generate_lead` only with analytics consent. The Thank You page needs a short-lived receipt from that response. If browser storage is unavailable, confirmation is shown on the form instead.
+- `lead_submit_success` requires a successful server response with `ok: true` and a valid UUID v4 `leadId`; GA4 receives `generate_lead` only with analytics consent. A honeypot acknowledgement without an ID is not a confirmed lead. The Thank You page reads a receipt valid for 15 minutes in the same tab; reloads and language changes retain it without extending its lifetime or generating another lead conversion. If browser storage is unavailable, localized confirmation is shown on the form instead.
+- The receipt stores only its version, random inquiry ID, confirmation timestamp, source page, and pending local file count. It contains no buyer contact information, message text, filenames, or file contents. Confirmed pages offer WhatsApp and email follow-up with the inquiry reference. If local files were selected, a visible reminder explains that the actual files must still be sent separately. Legacy v1 receipts remain readable during their original 15-minute lifetime when an already-open pre-deployment form submits.
 - WhatsApp and email remain alternative send routes. Email opens the visitor's local email application. Opening either application or copying a brief is contact intent, not proof of a received lead.
+
+The shared runtime classifies Google/AI and campaign sources with an explicit `referrer`, `campaign`, or `direct` basis. That basis is included in the prepared brief and secure composed message, while existing source/referrer fields remain unchanged. GA4 custom events receive `traffic_attribution_basis` only with analytics consent; this parameter does not create a GA4 custom dimension or prove an AI endorsement. See [source attribution verification](SEO_ITERATION_2026-11-17_SEARCH_ATTRIBUTION.md).
+
+Secure availability and submission deadlines include the JSON body (4 and 18 seconds respectively). Concurrent submits share one operation per form. A server-confirmed inquiry cannot be turned into a failed inquiry by optional telemetry/navigation errors; inline fallback includes its inquiry reference. Verification messages preserve pending/confirmed status. Repeated validation of the same inquiry/token uses the same validation key, while a renewed token gets a separate key and keeps the persistence inquiry ID. See [submission recovery](SEO_ITERATION_2026-11-17_SUBMISSION_RECOVERY.md).
 
 ## Required Vercel environment variables
 
@@ -68,7 +76,7 @@ The Worker stores buyer type, development route, and reference details inside th
 1. Add the environment variables without committing secrets to Git.
 2. Redeploy the Vercel project.
 3. Request `GET /api/lead` and confirm `configured: true` with a public `turnstileSiteKey`; never expect a secret in this response.
-4. Run `node scripts/test_lead_flow.mjs`, `node scripts/test_lead_receiver.mjs`, and the frontend tests before deployment. These checks use synthetic data and do not deliver a real inquiry.
+4. Run `node scripts/test_lead_flow.mjs`, `node scripts/test_lead_receiver.mjs`, `node scripts/test_secure_connection.mjs`, `node scripts/test_submission_recovery.mjs`, and the frontend tests before deployment. These checks use synthetic data and do not deliver a real inquiry.
 5. For an intentional end-to-end check, use a controlled email address and a clearly labeled test brief, complete Turnstile, and verify the record in the receiver.
 6. Confirm the browser reached `/thank-you.html`, or shows the on-form receipt when session storage is unavailable.
 7. With analytics consent, use GA4 DebugView to verify one success event and one `generate_lead` event without personal information. A configured endpoint alone does not prove GA4 reporting or sales follow-up works.

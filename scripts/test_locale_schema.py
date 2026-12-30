@@ -4,7 +4,11 @@ import json
 import re
 import unittest
 from collections import Counter
+from html import unescape
 from html.parser import HTMLParser
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 import build_full_locales as locales
@@ -39,6 +43,55 @@ def strings(value):
 
 
 class LocaleSchemaTests(unittest.TestCase):
+    def test_reviewed_terms_are_scoped_to_page_and_language(self):
+        source = '<html><head></head><body><p>Light custom</p></body></html>'
+        original = {"Light custom": "GLOBAL TERM"}
+        key = "resources/oem-vs-odm-sportswear"
+        reviewed = locales.replace_html(source, key, "fr", original)
+        self.assertIn("Personnalisation d’un modèle existant", reviewed)
+        self.assertNotIn("GLOBAL TERM", reviewed)
+        other_page = locales.replace_html(source, "resources/private-label-activewear-moq", "fr", original)
+        other_language = locales.replace_html(source, key, "pt", original)
+        self.assertIn("GLOBAL TERM", other_page)
+        self.assertIn("GLOBAL TERM", other_language)
+        self.assertEqual(original, {"Light custom": "GLOBAL TERM"})
+
+    def test_reviewed_guide_identity_and_dates_remain_consistent(self):
+        key = "resources/oem-vs-odm-sportswear"
+        source = locales.source_for(key).read_text()
+        for locale in ("fr", "es"):
+            with self.subTest(locale=locale):
+                entries = locales.PAGE_CONTENT_OVERRIDES[locale][key]
+                rendered = locales.replace_html(source, key, locale, locales.load_content(locale))
+                heading = unescape(re.search(r'<h1\b[^>]*>(.*?)</h1>', rendered, re.S)[1])
+                self.assertEqual(heading, entries[locales.SOURCES[key].h1])
+                article = next(node for block in schema_blocks(rendered) for node in nodes(block)
+                               if node.get("@type") == "Article")
+                self.assertEqual(article["headline"], heading)
+                self.assertEqual(article["dateModified"], "2026-11-17")
+                self.assertEqual(article["datePublished"], "2026-06-29")
+                self.assertIn('<time datetime="2026-11-17">', rendered)
+                self.assertIn(entries["November 9, 2026"], rendered)
+                self.assertEqual(locales.LOCALE_REVISIONS[locale][key], article["dateModified"])
+        tag = '<time datetime="2026-11-09">'
+        untouched = locales.replace_tag(tag, "resources/private-label-activewear-moq", "fr", {"2026-11-09": "1900-01-01"})
+        self.assertEqual(untouched, tag)
+
+    def test_invalid_page_review_scope_or_values_are_rejected(self):
+        invalid = [[], {"de": {}}, {"fr": {"not-a-site-page": {}}},
+                   {"fr": {"index": {"Light custom": ""}}},
+                   {"fr": {"index": {"2026-11-09": "not-a-date"}}}]
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            destination = root / "scripts/locales/page-content-overrides.json"
+            destination.parent.mkdir(parents=True)
+            with patch.object(locales, "ROOT", root):
+                for value in invalid:
+                    with self.subTest(value=value):
+                        destination.write_text(json.dumps(value))
+                        with self.assertRaises(ValueError):
+                            locales.load_page_content_overrides()
+
     def test_localized_links_preserve_query_parameters(self):
         class Link(HTMLParser):
             def handle_starttag(self, tag, attrs):

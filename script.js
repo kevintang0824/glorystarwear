@@ -22,6 +22,7 @@ const leadReceiptStorageKey = "glorystarwear-lead-receipt";
 const quoteSubmissionIds = new WeakMap();
 const turnstileStates = new WeakMap();
 let turnstileScriptPromise = null;
+let turnstileLoadSequence = 0;
 const leadReceiptLifetimeMilliseconds = 15 * 60 * 1000;
 const googleAnalyticsMeasurementId = "G-3QHK9TGCHQ";
 const analyticsConsentStorageKey = "glorystarwear-analytics-consent-v1";
@@ -131,7 +132,7 @@ const setupAnalyticsConsentControls = () => {
     <div>
       <p class="eyebrow">${localeText("analytics_optional", "Optional analytics")}</p>
       <h2 id="analytics-consent-title">${localeText("analytics_heading", "Help us understand which pages are useful")}</h2>
-      <p>With your permission, Google Analytics measures page visits and actions such as quote starts, confirmed inquiries, contact clicks, and checklist downloads. We do not send contact names, email addresses, phone numbers, or message text to Analytics.</p>
+      <p>${localeText("analytics_description", "With your permission, Google Analytics measures page visits and actions such as quote starts, confirmed inquiries, contact clicks, and checklist downloads. We do not send contact names, email addresses, phone numbers, or message text to Analytics.")}</p>
       <a href="${new URL(localizedSitePath("/privacy.html"), window.location.href).href}">${localeText("nav_privacy", "Read the privacy details")}</a>
     </div>
     <div class="analytics-consent-actions">
@@ -167,6 +168,42 @@ const setupAnalyticsConsentControls = () => {
     openConsentControls();
   }
 };
+
+// Google supported domains, reviewed 2026-11-17: https://www.google.com/supported_domains
+const googleSearchDomains = new Set([
+  "google.com", "google.ad", "google.ae", "google.com.af", "google.com.ag", "google.al",
+  "google.am", "google.co.ao", "google.com.ar", "google.as", "google.at", "google.com.au",
+  "google.az", "google.ba", "google.com.bd", "google.be", "google.bf", "google.bg",
+  "google.com.bh", "google.bi", "google.bj", "google.com.bn", "google.com.bo", "google.com.br",
+  "google.bs", "google.bt", "google.co.bw", "google.by", "google.com.bz", "google.ca",
+  "google.cd", "google.cf", "google.cg", "google.ch", "google.ci", "google.co.ck",
+  "google.cl", "google.cm", "google.cn", "google.com.co", "google.co.cr", "google.com.cu",
+  "google.cv", "google.com.cy", "google.cz", "google.de", "google.dj", "google.dk",
+  "google.dm", "google.com.do", "google.dz", "google.com.ec", "google.ee", "google.com.eg",
+  "google.es", "google.com.et", "google.fi", "google.com.fj", "google.fm", "google.fr",
+  "google.ga", "google.ge", "google.gg", "google.com.gh", "google.com.gi", "google.gl",
+  "google.gm", "google.gr", "google.com.gt", "google.gy", "google.com.hk", "google.hn",
+  "google.hr", "google.ht", "google.hu", "google.co.id", "google.ie", "google.co.il",
+  "google.im", "google.co.in", "google.iq", "google.is", "google.it", "google.je",
+  "google.com.jm", "google.jo", "google.co.jp", "google.co.ke", "google.com.kh", "google.ki",
+  "google.kg", "google.co.kr", "google.com.kw", "google.kz", "google.la", "google.com.lb",
+  "google.li", "google.lk", "google.co.ls", "google.lt", "google.lu", "google.lv",
+  "google.com.ly", "google.co.ma", "google.md", "google.me", "google.mg", "google.mk",
+  "google.ml", "google.com.mm", "google.mn", "google.com.mt", "google.mu", "google.mv",
+  "google.mw", "google.com.mx", "google.com.my", "google.co.mz", "google.com.na", "google.com.ng",
+  "google.com.ni", "google.ne", "google.nl", "google.no", "google.com.np", "google.nr",
+  "google.nu", "google.co.nz", "google.com.om", "google.com.pa", "google.com.pe", "google.com.pg",
+  "google.com.ph", "google.com.pk", "google.pl", "google.pn", "google.com.pr", "google.ps",
+  "google.pt", "google.com.py", "google.com.qa", "google.ro", "google.ru", "google.rw",
+  "google.com.sa", "google.com.sb", "google.sc", "google.se", "google.com.sg", "google.sh",
+  "google.si", "google.sk", "google.com.sl", "google.sn", "google.so", "google.sm",
+  "google.sr", "google.st", "google.com.sv", "google.td", "google.tg", "google.co.th",
+  "google.com.tj", "google.tl", "google.tm", "google.tn", "google.to", "google.com.tr",
+  "google.tt", "google.com.tw", "google.co.tz", "google.com.ua", "google.co.ug", "google.co.uk",
+  "google.com.uy", "google.co.uz", "google.com.vc", "google.co.ve", "google.co.vi", "google.com.vn",
+  "google.vu", "google.ws", "google.rs", "google.co.za", "google.co.zm", "google.co.zw",
+  "google.cat",
+]);
 
 const attributionHostGroups = {
   ai_assistant: [
@@ -214,14 +251,31 @@ const getHostname = (value) => {
 const hostnameMatches = (hostname, domain) =>
   hostname === domain || hostname.endsWith(`.${domain}`);
 
+// The reviewed Google supported-domain list is defined beside the host groups.
+// Match complete domains, not arbitrary hosts containing "google.".
+const isGoogleSearchHostname = (hostname) => googleSearchDomains.has(hostname) ||
+  ["www.", "m.", "images."].some((prefix) =>
+    hostname.startsWith(prefix) && googleSearchDomains.has(hostname.slice(prefix.length)));
+
+const isGoogleSearchAppReferrer = (value) => {
+  try {
+    const referrer = new URL(value);
+    if (referrer.protocol !== "android-app:" || referrer.hostname !== "com.google.android.googlequicksearchbox") return false;
+    const path = referrer.pathname.match(/^\/https?\/([^/]+)\/?$/);
+    return Boolean(path && isGoogleSearchHostname(path[1].toLowerCase()));
+  } catch {
+    return false;
+  }
+};
+
 const findAttributionHost = (hostname, group) => {
   if (!hostname) return "";
-  if (group === "organic_search" && /(^|\.)google\.[a-z.]+$/.test(hostname)) {
+  if (group === "organic_search" && isGoogleSearchHostname(hostname)) {
     return "google";
   }
 
-  const match = attributionHostGroups[group].find(([, domains]) =>
-    domains.some((domain) => hostnameMatches(hostname, domain)));
+  const match = attributionHostGroups[group].find(([platform, domains]) =>
+    platform !== "google" && domains.some((domain) => hostnameMatches(hostname, domain)));
   return match?.[0] || "";
 };
 
@@ -233,77 +287,83 @@ const classifyAttribution = (attribution) => {
   const campaignHost = getHostname(
     source.includes(".") ? `https://${source.replace(/^https?:\/\//, "")}` : "",
   );
-  const sourceHost = campaignHost || referrerHost;
+  // Explicit campaign sources take precedence even when they are plain names,
+  // rather than domains. Do not borrow an unrelated browser referrer.
+  const sourceHost = source ? campaignHost : referrerHost;
+  const namedCampaignSource = (group) =>
+    attributionHostGroups[group].find(([platform]) => platform === source)?.[0] || "";
+  const hasCampaignSource = Boolean(source || medium || campaign.gclid || campaign.msclkid);
+  const result = (channel, platform) => ({
+    channel,
+    source: platform,
+    referrerHost,
+    basis: hasCampaignSource ? "campaign" : referrerHost ? "referrer" : "direct",
+  });
+  const searchReferrerSource = isGoogleSearchAppReferrer(attribution?.referrer)
+    ? "google" : findAttributionHost(referrerHost, "organic_search");
   const aiSource = findAttributionHost(sourceHost, "ai_assistant") ||
-    (/chatgpt|openai|perplexity|gemini|copilot|claude/.test(source) ? source : "");
+    namedCampaignSource("ai_assistant");
 
   if (
     campaign.gclid ||
     campaign.msclkid ||
-    /^(cpc|ppc|paid|paid_search|display|cpm)$/.test(medium)
+    /^(cpc|ppc|paid|paid_search|paidsearch|paid_social|paid-social|paidsocial|display|cpm)$/.test(medium)
   ) {
-    return {
-      channel: "paid_search",
-      source: source || (campaign.gclid ? "google_ads" : "microsoft_ads"),
-      referrerHost,
-    };
+    const paidSocial = /^(paid_social|paid-social|paidsocial)$/.test(medium) ||
+      /^(cpc|ppc|paid)$/.test(medium) && Boolean(
+        findAttributionHost(sourceHost, "organic_social") || namedCampaignSource("organic_social"));
+    const channel = campaign.gclid || campaign.msclkid ? "paid_search"
+      : paidSocial ? "paid_social" : /^(display|cpm)$/.test(medium) ? "display" : "paid_search";
+    const platform = source || (campaign.gclid ? "google_ads" : campaign.msclkid ? "microsoft_ads" : "paid_campaign");
+    return result(channel, platform);
   }
 
   if (/^(email|newsletter)$/.test(medium)) {
-    return { channel: "email", source: source || "email", referrerHost };
+    return result("email", source || "email");
   }
 
   if (/^(affiliate|partner)$/.test(medium)) {
-    return { channel: "partner", source: source || referrerHost, referrerHost };
+    return result("partner", source || referrerHost);
   }
 
   if (/^(social|organic_social)$/.test(medium)) {
-    return {
-      channel: "organic_social",
-      source: source || findAttributionHost(referrerHost, "organic_social") || referrerHost,
-      referrerHost,
-    };
+    return result("organic_social", source || findAttributionHost(referrerHost, "organic_social") || referrerHost);
   }
 
   if (/^(organic|organic_search)$/.test(medium)) {
-    return {
-      channel: "organic_search",
-      source: source || findAttributionHost(referrerHost, "organic_search") || referrerHost,
-      referrerHost,
-    };
+    return result("organic_search", source || searchReferrerSource || referrerHost);
+  }
+
+  const siteHosts = new Set(["glorystarwears.com", getHostname(window.location.href)]);
+  if (!hasCampaignSource && siteHosts.has(referrerHost)) {
+    return { channel: "direct", source: "direct", referrerHost: "", basis: "direct" };
   }
 
   if (aiSource) {
-    return { channel: "ai_assistant", source: aiSource, referrerHost };
+    return result("ai_assistant", aiSource);
   }
 
-  const socialSource = findAttributionHost(sourceHost, "organic_social");
+  const socialSource = findAttributionHost(sourceHost, "organic_social") || namedCampaignSource("organic_social");
   if (socialSource) {
-    return {
-      channel: "organic_social",
-      source: socialSource,
-      referrerHost,
-    };
+    return result("organic_social", socialSource);
   }
 
-  const searchSource = findAttributionHost(sourceHost, "organic_search");
+  const searchSource = source
+    ? findAttributionHost(campaignHost, "organic_search") || namedCampaignSource("organic_search")
+    : searchReferrerSource;
   if (searchSource) {
-    return {
-      channel: "organic_search",
-      source: searchSource || source || referrerHost,
-      referrerHost,
-    };
+    return result("organic_search", searchSource);
   }
 
   if (source || medium) {
-    return { channel: "campaign", source: source || medium, referrerHost };
+    return result("campaign", source || medium);
   }
 
   if (referrerHost) {
-    return { channel: "referral", source: referrerHost, referrerHost };
+    return result("referral", referrerHost);
   }
 
-  return { channel: "direct", source: "direct", referrerHost: "" };
+  return result("direct", "direct");
 };
 
 const readAttribution = () => {
@@ -390,6 +450,7 @@ const trackEvent = (eventName, details = {}) => {
     content_group: pageContext.contentGroup,
     traffic_channel: pageTrafficAttribution.channel,
     traffic_source: pageTrafficAttribution.source,
+    traffic_attribution_basis: pageTrafficAttribution.basis,
     referrer_host: pageTrafficAttribution.referrerHost,
     ...details,
   };
@@ -409,6 +470,7 @@ const trackEvent = (eventName, details = {}) => {
       content_group: pageContext.contentGroup,
       traffic_channel: pageTrafficAttribution.channel,
       traffic_source: pageTrafficAttribution.source,
+      traffic_attribution_basis: pageTrafficAttribution.basis,
     });
   }
 
@@ -417,14 +479,22 @@ const trackEvent = (eventName, details = {}) => {
   }
 };
 
-const storeLeadReceipt = () => {
+const validLeadId = (value) => typeof value === "string"
+  && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+
+const isConfirmedLeadResponse = (response, result) => response?.ok === true && result?.ok === true && validLeadId(result.leadId);
+
+const storeLeadReceipt = ({ leadId, pendingFileCount = 0 } = {}) => {
+  if (!validLeadId(leadId)) return false;
   try {
     sessionStorage.setItem(
       leadReceiptStorageKey,
       JSON.stringify({
-        version: 1,
+        version: 2,
         confirmedAt: Date.now(),
         sourcePath: window.location.pathname,
+        leadId,
+        pendingFileCount: Number.isInteger(pendingFileCount) && pendingFileCount >= 0 && pendingFileCount <= 5 ? pendingFileCount : 0,
       }),
     );
     return true;
@@ -433,20 +503,31 @@ const storeLeadReceipt = () => {
   }
 };
 
-const consumeLeadReceipt = () => {
+const readLeadReceipt = () => {
   try {
     const storedReceipt = sessionStorage.getItem(leadReceiptStorageKey);
-    sessionStorage.removeItem(leadReceiptStorageKey);
     if (!storedReceipt) return null;
 
     const receipt = JSON.parse(storedReceipt);
-    const receiptAge = Date.now() - receipt.confirmedAt;
-    const isValid = receipt.version === 1 &&
-      Number.isFinite(receipt.confirmedAt) &&
+    const receiptAge = Date.now() - receipt?.confirmedAt;
+    // v1 receipts from an already-open page remain readable during deployment.
+    const isValid = (receipt?.version === 1 || receipt?.version === 2 && validLeadId(receipt.leadId)) &&
+      Number.isFinite(receipt?.confirmedAt) &&
       receiptAge >= 0 &&
       receiptAge <= leadReceiptLifetimeMilliseconds;
-    return isValid ? receipt : null;
+    if (!isValid) {
+      sessionStorage.removeItem(leadReceiptStorageKey);
+      return null;
+    }
+    return {
+      version: receipt.version,
+      confirmedAt: receipt.confirmedAt,
+      sourcePath: /^(?:\/(?:fr|es|pt|ru|zh-cn))?\/(?:contact\.html|index\.html)?$/.test(receipt.sourcePath) ? receipt.sourcePath : "",
+      leadId: receipt.version === 2 ? receipt.leadId : "",
+      pendingFileCount: receipt.version === 2 && Number.isInteger(receipt.pendingFileCount) && receipt.pendingFileCount >= 0 && receipt.pendingFileCount <= 5 ? receipt.pendingFileCount : 0,
+    };
   } catch {
+    try { sessionStorage.removeItem(leadReceiptStorageKey); } catch { /* Storage may be disabled. */ }
     return null;
   }
 };
@@ -487,45 +568,57 @@ const trackSessionLanding = () => {
 
 trackSessionLanding();
 
+const renderLeadReceipt = (leadReceipt) => {
+  if (!leadReceipt) return;
+  document.title = `${localeText("receipt_title", "Inquiry Received")} | GloryStarWear`;
+  document.querySelector('meta[name="description"]')?.setAttribute(
+    "content",
+    localeText("receipt_message", "Your project brief was received. Keep your inquiry reference for follow-up. Samples, pricing, and timing will be confirmed after reviewing your request."),
+  );
+
+  const eyebrow = document.querySelector("[data-thank-you-eyebrow]");
+  const heading = document.querySelector("[data-thank-you-heading]");
+  const message = document.querySelector("[data-thank-you-message]");
+  const breadcrumb = document.querySelector("[data-thank-you-breadcrumb]");
+  const primaryAction = document.querySelector("[data-thank-you-primary]");
+  const primaryActionLabel = primaryAction?.querySelector("span");
+  const unconfirmedGuidance = document.querySelector("[data-thank-you-unconfirmed]");
+  const confirmedGuidance = document.querySelector("[data-thank-you-confirmed]");
+
+  if (eyebrow) eyebrow.textContent = localeText("receipt_eyebrow", "Inquiry received");
+  if (heading) heading.textContent = localeText("receipt_heading", "Thank You — Your Inquiry Was Received");
+  if (message) {
+    message.textContent = localeText("receipt_message", "Your project brief was received. Keep your inquiry reference for follow-up. Samples, pricing, and timing will be confirmed after reviewing your request.");
+  }
+  if (breadcrumb) breadcrumb.textContent = localeText("receipt_title", "Inquiry Received");
+  const reference = document.querySelector("[data-thank-you-reference]");
+  const referenceValue = document.querySelector("[data-thank-you-reference-value]");
+  if (reference && referenceValue) {
+    referenceValue.textContent = leadReceipt.leadId || "";
+    reference.hidden = !leadReceipt.leadId;
+  }
+  const fileReminder = document.querySelector("[data-thank-you-files]");
+  if (fileReminder) fileReminder.hidden = !leadReceipt.pendingFileCount;
+  const followupText = leadReceipt.leadId ? `${localeText("receipt_reference", "Inquiry reference")}: ${leadReceipt.leadId}` : "";
+  if (primaryAction) {
+    primaryAction.href = `https://wa.me/${whatsappNumber}${followupText ? `?text=${encodeURIComponent(followupText)}` : ""}`;
+    primaryAction.target = "_blank";
+    primaryAction.rel = "noreferrer";
+    primaryAction.classList.remove("primary");
+    primaryAction.classList.add("whatsapp");
+  }
+  if (primaryActionLabel) primaryActionLabel.textContent = localeText("receipt_whatsapp", "Add Details on WhatsApp");
+  const emailAction = document.querySelector("[data-thank-you-email]");
+  if (emailAction) emailAction.href = `mailto:kevin@glorystarwears.com?subject=${encodeURIComponent(`GloryStarWear ${followupText || localeText("receipt_title", "Inquiry Received")}`)}`;
+  if (unconfirmedGuidance) unconfirmedGuidance.hidden = true;
+  if (confirmedGuidance) confirmedGuidance.hidden = false;
+};
+
 if (isThankYouPage) {
-  const leadReceipt = consumeLeadReceipt();
+  const leadReceipt = readLeadReceipt();
+  renderLeadReceipt(leadReceipt);
   if (leadReceipt) {
-    document.title = "Inquiry Received | GloryStarWear";
-    document.querySelector('meta[name="description"]')?.setAttribute(
-      "content",
-      "Confirmation and next-step guidance for a GloryStarWear custom sportswear inquiry received by the secure server form.",
-    );
-
-    const eyebrow = document.querySelector("[data-thank-you-eyebrow]");
-    const heading = document.querySelector("[data-thank-you-heading]");
-    const message = document.querySelector("[data-thank-you-message]");
-    const breadcrumb = document.querySelector("[data-thank-you-breadcrumb]");
-    const primaryAction = document.querySelector("[data-thank-you-primary]");
-    const primaryActionLabel = primaryAction?.querySelector("span");
-    const unconfirmedGuidance = document.querySelector("[data-thank-you-unconfirmed]");
-    const confirmedGuidance = document.querySelector("[data-thank-you-confirmed]");
-
-    if (eyebrow) eyebrow.textContent = "Server-confirmed submission";
-    if (heading) heading.textContent = "Thank You — Your Inquiry Was Received";
-    if (message) {
-      message.textContent = "The receiving service confirmed your project brief. Keep this page for your records and add any urgent delivery date or reference-file note by WhatsApp.";
-    }
-    if (breadcrumb) breadcrumb.textContent = "Inquiry Received";
-    if (primaryAction) {
-      primaryAction.href = `https://wa.me/${whatsappNumber}`;
-      primaryAction.target = "_blank";
-      primaryAction.rel = "noreferrer";
-      primaryAction.classList.remove("primary");
-      primaryAction.classList.add("whatsapp");
-    }
-    if (primaryActionLabel) primaryActionLabel.textContent = "Add Details on WhatsApp";
-    if (unconfirmedGuidance) unconfirmedGuidance.hidden = true;
-    if (confirmedGuidance) confirmedGuidance.hidden = false;
-
-    trackEvent("thank_you_view", {
-      confirmation_source: "server_redirect",
-      submission_source_path: leadReceipt.sourcePath || "",
-    });
+    trackEvent("thank_you_view", { confirmation_source: "recent_receipt", submission_source_path: leadReceipt.sourcePath });
   }
 }
 
@@ -536,7 +629,7 @@ if (mainContent && !document.querySelector(".skip-link")) {
   const skipLink = document.createElement("a");
   skipLink.className = "skip-link";
   skipLink.href = `#${mainContent.id}`;
-  skipLink.textContent = "Skip to main content";
+  skipLink.textContent = localeText("skip_main", "Skip to main content");
   document.body.prepend(skipLink);
 }
 
@@ -647,7 +740,28 @@ document.addEventListener("click", (event) => {
   if (!event.target.closest("[data-nav-dropdown]")) closeDesktopNavDropdowns();
 });
 
-const contactUrl = isContactPage ? "#quote-form" : new URL(localizedSitePath("/contact.html#quote-form"), window.location.href).href;
+const getContextualContactHref = () => {
+  if (isContactPage) return "#quote-form";
+  const target = new URL(localizedSitePath("/contact.html#quote-form"), window.location.href);
+  const pageProduct = /^(?:\/(?:fr|es|pt|ru|zh-cn))?\/quality\.html$/.test(new URL(window.location.href).pathname) ? "quality" : "";
+  const fixedProduct = document.querySelector('[data-inquiry-route-form] input[name="product"]')?.value || pageProduct;
+  if (/^[a-z][a-z_]{0,39}$/.test(fixedProduct)) target.searchParams.set("product", fixedProduct);
+  return target.href;
+};
+
+const contactUrl = getContextualContactHref();
+
+const synchronizeQuoteLinks = () => {
+  let destination = new URL(getContextualContactHref(), window.location.href);
+  if (!destination.searchParams.has("product") && parseProductPagePath(window.location.pathname)) {
+    destination = new URL(getProductQuoteHref(window.location.pathname), window.location.href);
+  }
+  document.querySelectorAll(".header-cta, .mobile-nav-actions a, [data-mobile-quote-bar] a").forEach((link) => {
+    const target = new URL(link.href, window.location.href);
+    if (target.origin !== destination.origin || target.pathname !== destination.pathname || target.search || target.hash !== "#quote-form") return;
+    link.href = isContactPage ? "#quote-form" : destination.href;
+  });
+};
 const currentPageTopic = document.title.split("|")[0].trim() || "custom sportswear";
 const contextualWhatsAppText = [
   `Hi GloryStarWear, I am interested in ${currentPageTopic}.`,
@@ -679,7 +793,7 @@ if (!document.querySelector("[data-mobile-quote-bar]")) {
   const bar = document.createElement("nav");
   bar.className = "mobile-quote-bar";
   bar.setAttribute("data-mobile-quote-bar", "");
-  bar.setAttribute("aria-label", "Quick product actions");
+  bar.setAttribute("aria-label", localeText("quick_actions_label", "Quick product actions"));
   bar.innerHTML = `
     <a href="${contactUrl}"><i data-lucide="send"></i><span>${localeText("quote", "Get Quote")}</span></a>
     <a href="https://wa.me/${whatsappNumber}?text=${defaultWhatsAppText}" target="_blank" rel="noreferrer"><i data-lucide="message-circle"></i><span>WhatsApp</span></a>
@@ -861,6 +975,7 @@ const inquiryPrefillOptions = {
     club_school_team: "Club, school, or team",
   },
   development: {
+    unsure: "Not sure yet — recommend a route",
     light_custom: "Light customization from an existing direction",
     oem: "OEM from our tech pack",
     odm: "ODM from references and requirements",
@@ -869,11 +984,14 @@ const inquiryPrefillOptions = {
   product: {
     private_label: "Private label activewear program",
     teamwear: "Custom teamwear program",
+    esports_jerseys: "Custom esports jerseys",
     gym_clothing: "Private label gym clothing",
+    packaging: "Packaging and one-stop service",
     sublimated_teamwear: "Custom sublimated teamwear",
     low_moq: "Low MOQ launch planning",
     supplier_capability: "Supplier capability review",
     fabric: "Fabric selection and performance testing",
+    quality: "Quality and inspection planning",
     fishing: "Custom fishing apparel",
     rowing: "Custom rowing uniforms",
     pilates: "Pilates activewear",
@@ -903,6 +1021,25 @@ const inquiryPrefillOptions = {
     yoga_leggings: "Yoga leggings",
     seamless_activewear: "Seamless activewear",
     soccer_uniforms: "Soccer uniforms",
+    volleyball_uniforms: "Volleyball uniforms",
+    volleyball_teamwear: "Volleyball teamwear program",
+    sports_bras: "Custom sports bras",
+    compression_layers: "Custom compression base layers",
+    track_field_uniforms: "Custom track and field uniforms",
+    outdoor_outerwear: "Custom outdoor training outerwear",
+    yoga_wear: "Yoga wear",
+    training_wear: "Training wear",
+    athleisure: "Athleisure",
+    basketball_wear: "Basketball wear",
+    football_kits: "Football kits",
+    running_wear: "Running wear",
+    racket_sports: "Tennis and pickleball apparel",
+    golf_apparel: "Golf apparel",
+    baseball_softball: "Baseball and softball teamwear",
+    water_sports: "Swimwear and water sports",
+    combat_sports: "Combat sports apparel",
+    accessories: "Accessories",
+    other_sportswear: "Other custom sportswear",
   },
 };
 
@@ -1128,6 +1265,13 @@ const getProductInterestForPath = (path) => {
     ["Soccer uniforms", /\/products\/soccer-uniforms\.html$/],
     ["Private label gym clothing", /\/products\/private-label-gym-clothing\.html$/],
     ["Custom sublimated teamwear", /\/products\/custom-sublimated-teamwear\.html$/],
+    ["Volleyball uniforms", /\/products\/volleyball-uniforms\.html$/],
+    ["Volleyball teamwear program", /\/products\/volleyball-teamwear\.html$/],
+    ["Custom sports bras", /\/products\/sports-bras\.html$/],
+    ["Custom compression base layers", /\/products\/compression-base-layers\.html$/],
+    ["Custom track and field uniforms", /\/products\/track-field-uniforms\.html$/],
+    ["Custom outdoor training outerwear", /\/products\/outdoor-training-outerwear\.html$/],
+    ["Custom esports jerseys", /\/products\/esports-jerseys\.html$/],
     ["Yoga wear", /yoga|sports-bras|seamless-activewear|plus-size-activewear/],
     ["Athleisure", /athleisure|hoodies-sweatshirts|joggers-tracksuits|club-hoodies/],
     ["Training wear", /training-wear|gym-tshirts|training-shorts|private-label-gym|compression-base|outdoor-training/],
@@ -1164,6 +1308,7 @@ const getProductQuoteHref = (path, buyer = "") => {
 };
 
 const inquiryContext = document.querySelector("[data-inquiry-context]");
+synchronizeQuoteLinks();
 const storedInquirySource = isContactPage ? readInquirySource() : null;
 const storedProductDirection = isContactPage ? readStoredProductDirection() : null;
 let storedProductShortlist = readStoredProductShortlist();
@@ -1184,8 +1329,8 @@ const renderInquiryContextSummary = () => {
     prefillLabel("product", inquiryPrefill.values.product),
     prefillLabel("developmentRoute", inquiryPrefill.values.development),
     storedProductDirection?.label || "",
-    storedProductShortlist.length ? `${storedProductShortlist.length} product direction${storedProductShortlist.length === 1 ? "" : "s"} shortlisted` : "",
-    storedFabricShortlist.length ? `${storedFabricShortlist.length} fabric direction${storedFabricShortlist.length === 1 ? "" : "s"} shortlisted` : "",
+    storedProductShortlist.length ? localeText("quote_context_products", "{count} product directions shortlisted").replace("{count}", storedProductShortlist.length) : "",
+    storedFabricShortlist.length ? localeText("quote_context_fabrics", "{count} fabric directions shortlisted").replace("{count}", storedFabricShortlist.length) : "",
   ].filter(Boolean);
 
   if (!contextParts.length || inquiryContextDismissed) {
@@ -1245,7 +1390,7 @@ if (inquiryContext) {
     if (productSelect) {
       delete productSelect.dataset.sourcePrefilled;
     }
-    renderQuoteProductShortlistPanels("Product shortlist cleared from this brief.");
+    renderQuoteProductShortlistPanels(localeText("quote_multi_cleared", "Product shortlist cleared from this brief."));
   });
 }
 
@@ -1258,16 +1403,16 @@ const quoteProductShortlistPanels = [...quoteForms].map((form, index) => {
   panel.setAttribute("aria-labelledby", titleId);
   panel.innerHTML = `
     <div class="quote-product-shortlist-heading">
-      <div><span>Multi-product brief</span><strong id="${titleId}">Selected product directions</strong></div>
-      <small data-quote-product-shortlist-count>0 of 4 selected</small>
+      <div><span>${localeText("quote_multi_eyebrow", "Multi-product brief")}</span><strong id="${titleId}">${localeText("quote_multi_title", "Selected product directions")}</strong></div>
+      <small data-quote-product-shortlist-count>${localeText("quote_multi_count", "{count} of 4 selected").replace("{count}", "0")}</small>
     </div>
-    <p>Review the exact products included in this inquiry. Every send method will carry the same list.</p>
+    <p>${localeText("quote_multi_description", "Review the exact products included in this inquiry. Every send method will carry the same list.")}</p>
     <div class="quote-product-shortlist-items" data-quote-product-shortlist-items></div>
     <div class="quote-product-shortlist-footer">
-      <span data-quote-product-shortlist-status role="status" aria-live="polite">Saved for this inquiry in the current browser tab.</span>
+      <span data-quote-product-shortlist-status role="status" aria-live="polite">${localeText("quote_multi_saved", "Saved for this inquiry in the current browser tab.")}</span>
       <div>
         <a href="${localizedSitePath("/products/")}" data-quote-product-shortlist-continue>${localeText("quote_continue_products", "Continue choosing products")} <span aria-hidden="true">→</span></a>
-        <button type="button" data-quote-product-shortlist-clear>Clear shortlist</button>
+        <button type="button" data-quote-product-shortlist-clear>${localeText("quote_multi_clear", "Clear shortlist")}</button>
       </div>
     </div>
   `;
@@ -1286,8 +1431,8 @@ const quoteProductShortlistPanels = [...quoteForms].map((form, index) => {
 const renderQuoteProductShortlistPanels = (message = "") => {
   quoteProductShortlistPanels.forEach(({ panel, count, items, status }) => {
     panel.hidden = storedProductShortlist.length === 0;
-    if (count) count.textContent = `${storedProductShortlist.length} of 4 selected`;
-    if (status) status.textContent = message || "Saved for this inquiry in the current browser tab.";
+    if (count) count.textContent = localeText("quote_multi_count", "{count} of 4 selected").replace("{count}", storedProductShortlist.length);
+    if (status) status.textContent = message || localeText("quote_multi_saved", "Saved for this inquiry in the current browser tab.");
     if (!items) return;
     items.replaceChildren();
     storedProductShortlist.forEach((item) => {
@@ -1295,19 +1440,19 @@ const renderQuoteProductShortlistPanels = (message = "") => {
       row.className = "quote-product-shortlist-item";
       const copy = document.createElement("div");
       const indexLabel = document.createElement("span");
-      indexLabel.textContent = `Product ${storedProductShortlist.indexOf(item) + 1}`;
+      indexLabel.textContent = localeText("quote_multi_item", "Product {number}").replace("{number}", storedProductShortlist.indexOf(item) + 1);
       const link = document.createElement("a");
       link.href = item.path;
       link.textContent = item.label;
       copy.append(indexLabel, link);
       const removeButton = document.createElement("button");
       removeButton.type = "button";
-      removeButton.textContent = "Remove";
-      removeButton.setAttribute("aria-label", `Remove ${item.label} from this quote brief`);
+      removeButton.textContent = localeText("quote_multi_remove", "Remove");
+      removeButton.setAttribute("aria-label", localeText("quote_multi_remove_label", "Remove {name} from this quote brief").replace("{name}", item.label));
       removeButton.addEventListener("click", () => {
         storedProductShortlist = storedProductShortlist.filter((candidate) => candidate.slug !== item.slug);
         saveStoredProductShortlist(storedProductShortlist);
-        renderQuoteProductShortlistPanels(`${item.label} removed from this quote brief.`);
+        renderQuoteProductShortlistPanels(localeText("quote_multi_removed", "{name} removed from this quote brief.").replace("{name}", item.label));
         renderInquiryContextSummary();
         trackEvent("quote_product_shortlist_edit", {
           action: "remove",
@@ -1326,7 +1471,7 @@ quoteProductShortlistPanels.forEach(({ clearButton, continueLink }) => {
     const previousCount = storedProductShortlist.length;
     storedProductShortlist = [];
     saveStoredProductShortlist(storedProductShortlist);
-    renderQuoteProductShortlistPanels("Product shortlist cleared from this brief.");
+    renderQuoteProductShortlistPanels(localeText("quote_multi_cleared", "Product shortlist cleared from this brief."));
     renderInquiryContextSummary();
     trackEvent("quote_product_shortlist_clear", { previous_count: previousCount });
   });
@@ -1346,43 +1491,43 @@ const calculateQuoteReadiness = (form) => {
   const items = [
     {
       key: "product",
-      label: "Choose a product category",
+      label: localeText("readiness_product", "Choose a product category"),
       fieldName: "product",
       complete: Boolean(String(data.get("product") || "").trim()),
     },
     {
       key: "quantity",
-      label: "Add estimated quantity",
+      label: localeText("readiness_quantity", "Add estimated quantity"),
       fieldName: "quantity",
       complete: Boolean(String(data.get("quantity") || "").trim()),
     },
     {
       key: "project_details",
-      label: "Add more product detail",
+      label: localeText("readiness_details", "Add more product detail"),
       fieldName: "message",
       complete: projectDetails.length >= 60,
     },
     {
       key: "market",
-      label: "Add delivery market",
+      label: localeText("readiness_market", "Add delivery market"),
       fieldName: "market",
       complete: Boolean(String(data.get("market") || "").trim()),
     },
     {
       key: "timeline",
-      label: "Add a target date",
+      label: localeText("readiness_timeline", "Add a target date"),
       fieldName: "timeline",
       complete: Boolean(String(data.get("timeline") || "").trim()),
     },
     {
       key: "development_route",
-      label: "Choose a development route",
+      label: localeText("readiness_route", "Choose a development route"),
       fieldName: "developmentRoute",
       complete: Boolean(String(data.get("developmentRoute") || "").trim()),
     },
     {
       key: "references",
-      label: "Add a view-only reference link",
+      label: localeText("readiness_references", "Add a view-only reference link"),
       fieldName: hasReferenceFiles ? "referenceFiles" : "referenceLink",
       complete: hasReferenceFiles || hasValidReferenceLink,
     },
@@ -1393,19 +1538,19 @@ const calculateQuoteReadiness = (form) => {
   const coreInputsComplete = ["product", "quantity", "project_details"]
     .every((key) => items.find((item) => item.key === key)?.complete);
   const level = completedCount === totalCount
-    ? { key: "well-scoped", label: "Complete project context" }
+    ? { key: "well-scoped", label: localeText("readiness_complete", "Complete project context") }
     : completedCount >= 5 && coreInputsComplete
-      ? { key: "review-ready", label: "Strong project context" }
+      ? { key: "review-ready", label: localeText("readiness_strong", "Strong project context") }
       : completedCount >= 3
-        ? { key: "good-start", label: "Useful project context" }
-        : { key: "starting", label: "Starting project context" };
+        ? { key: "good-start", label: localeText("readiness_useful", "Useful project context") }
+        : { key: "starting", label: localeText("readiness_starting", "Starting project context") };
   const summary = completedCount === totalCount
-    ? "All seven optional planning inputs are prepared for an initial project review."
+    ? localeText("readiness_summary_complete", "All seven context inputs are prepared for an initial project review.")
     : level.key === "review-ready"
-      ? "Strong project context is ready. Adding the remaining optional inputs can reduce follow-up questions."
+      ? localeText("readiness_summary_strong", "Strong project context is ready. Adding the remaining optional inputs can reduce follow-up questions.")
       : completedCount >= 5
-        ? "Add the missing product, quantity, or project-detail input to make the scope easier to review."
-        : "Optional commercial and technical context helps us identify the appropriate review, sample, or quotation route.";
+        ? localeText("readiness_summary_core", "Add the missing product, quantity, or project-detail input to make the scope easier to review.")
+        : localeText("readiness_summary_start", "Additional commercial and technical context helps us identify the appropriate review, sample, or quotation route.");
 
   return { available: true, items, missingItems, completedCount, totalCount, coreInputsComplete, level, summary };
 };
@@ -1421,8 +1566,8 @@ const getQuoteReadiness = (form) => {
       completedCount: 0,
       totalCount: 7,
       coreInputsComplete: false,
-      level: { key: "unavailable", label: "Optional guidance unavailable" },
-      summary: "You can still complete and send the required inquiry fields.",
+      level: { key: "unavailable", label: localeText("readiness_unavailable", "Optional guidance unavailable") },
+      summary: localeText("readiness_summary_unavailable", "You can still complete and send the required inquiry fields."),
     };
   }
 };
@@ -1441,6 +1586,7 @@ const getInquiryLines = (form) => {
   const attributionLines = [
     `Source Channel: ${trafficAttribution.channel}`,
     `Source Platform: ${trafficAttribution.source}`,
+    `Attribution Basis: ${trafficAttribution.basis}`,
     campaign ? `Campaign: ${campaign}` : "",
     attribution?.landingPage ? `Landing Page: ${attribution.landingPage}` : "",
     attribution?.referrer ? `Referrer: ${attribution.referrer}` : "",
@@ -1535,7 +1681,7 @@ const getInquiryPayload = (form) => {
     market: data.get("market"),
     timeline: data.get("timeline"),
     projectDetails: data.get("message"),
-    message: projectMessage,
+    message: `${projectMessage}\n\nAttribution Basis: ${trafficAttribution.basis}`,
     companyWebsite: data.get("companyWebsite"),
     consent: data.get("consent") === "on",
     sourcePage: getInquirySource(),
@@ -1575,12 +1721,21 @@ const copyText = async (value) => {
   }
 };
 
-const fetchWithTimeout = (url, options = {}, timeoutMilliseconds = 8000) => {
+// The deadline includes headers and the JSON body. A stalled body must not
+// leave a filled inquiry permanently disabled after headers have arrived.
+const fetchJsonWithTimeout = (url, options = {}, timeoutMilliseconds = 8000) => {
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), timeoutMilliseconds);
-
-  return fetch(url, { ...options, signal: controller.signal })
-    .finally(() => window.clearTimeout(timeout));
+  let timeout;
+  const deadline = new Promise((_, reject) => {
+    timeout = window.setTimeout(() => {
+      controller.abort();
+      reject(new Error("request_timeout"));
+    }, timeoutMilliseconds);
+  });
+  const request = Promise.resolve()
+    .then(() => fetch(url, { ...options, signal: controller.signal }))
+    .then(async (response) => ({ response, result: await response.json().catch(() => ({})) }));
+  return Promise.race([request, deadline]).finally(() => window.clearTimeout(timeout));
 };
 
 const loadTurnstile = () => {
@@ -1588,24 +1743,31 @@ const loadTurnstile = () => {
   if (turnstileScriptPromise) return turnstileScriptPromise;
 
   turnstileScriptPromise = new Promise((resolve, reject) => {
-    const callbackName = "glorystarwearTurnstileReady";
+    const callbackName = `glorystarwearTurnstileReady${++turnstileLoadSequence}`;
     const script = document.createElement("script");
-    const timeout = window.setTimeout(() => reject(new Error("turnstile_timeout")), 10000);
+    const fail = (reason) => {
+      window.clearTimeout(timeout);
+      delete window[callbackName];
+      script.remove();
+      reject(new Error(reason));
+    };
+    const timeout = window.setTimeout(() => fail("turnstile_timeout"), 10000);
     window[callbackName] = () => {
       window.clearTimeout(timeout);
       delete window[callbackName];
       if (window.turnstile) resolve(window.turnstile);
-      else reject(new Error("turnstile_unavailable"));
+      else fail("turnstile_unavailable");
     };
     script.src = `https://challenges.cloudflare.com/turnstile/v0/api.js?onload=${callbackName}&render=explicit`;
     script.async = true;
     script.defer = true;
     script.addEventListener("error", () => {
-      window.clearTimeout(timeout);
-      delete window[callbackName];
-      reject(new Error("turnstile_load_failed"));
+      fail("turnstile_load_failed");
     }, { once: true });
     document.head.append(script);
+  }).catch((error) => {
+    turnstileScriptPromise = null;
+    throw error;
   });
 
   return turnstileScriptPromise;
@@ -1618,21 +1780,22 @@ const setupTurnstile = async (form, siteKey) => {
 
   const turnstile = await loadTurnstile();
   const state = { token: "", widgetId: "" };
+  const canUpdateNote = () => form.getAttribute("aria-busy") !== "true" && form.getAttribute("data-inquiry-confirmed") !== "true";
   state.widgetId = turnstile.render(widget, {
     sitekey: siteKey,
     theme: "light",
     size: "flexible",
     callback: (token) => {
       state.token = token;
-      setFormNote(form, localeText("verify_complete", "Human verification complete. You can submit the inquiry securely."), "success");
+      if (canUpdateNote()) setFormNote(form, localeText("verify_complete", "Human verification complete. You can submit the inquiry securely."), "success");
     },
     "expired-callback": () => {
       state.token = "";
-      setFormNote(form, localeText("verify_expired", "Human verification expired. Please verify again before secure submission."), "error");
+      if (canUpdateNote()) setFormNote(form, localeText("verify_expired", "Human verification expired. Please verify again before secure submission."), "error");
     },
     "error-callback": () => {
       state.token = "";
-      setFormNote(form, localeText("verify_unavailable", "Human verification is unavailable. Please use WhatsApp or email."), "error");
+      if (canUpdateNote()) setFormNote(form, localeText("verify_unavailable", "Human verification is unavailable. Please use WhatsApp or email."), "error");
     },
   });
   turnstileStates.set(form, state);
@@ -1659,14 +1822,14 @@ const getReferenceFileExtension = (file) =>
 
 const validateReferenceFiles = (files) => {
   if (files.length > referenceFileRules.maximumCount) {
-    return { valid: false, reason: "too_many_files", message: "Choose no more than 5 reference files." };
+    return { valid: false, reason: "too_many_files", message: localeText("files_count_error", "Choose no more than 5 reference files.") };
   }
   if (files.some((file) => !referenceFileRules.allowedExtensions.has(getReferenceFileExtension(file)))) {
-    return { valid: false, reason: "unsupported_type", message: "Use PDF, spreadsheet, Word, PNG, JPG, or WebP files only." };
+    return { valid: false, reason: "unsupported_type", message: localeText("files_type_error", "Use PDF, spreadsheet, Word, PNG, JPG, or WebP files only.") };
   }
   const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
   if (totalBytes > referenceFileRules.maximumTotalBytes) {
-    return { valid: false, reason: "total_size", message: "Keep the combined file size at or below 20 MB." };
+    return { valid: false, reason: "total_size", message: localeText("files_size_error", "Keep the combined file size at or below 20 MB.") };
   }
   return { valid: true, totalBytes };
 };
@@ -1688,13 +1851,127 @@ const revealQuoteField = (field) => {
   }
 };
 
+// A temporary status or verification-script failure must not strand a filled
+// inquiry. Keep retries explicit and never switch the buyer's sending channel.
+const createSecureSubmissionController = (form, endpoint, submitButton) => {
+  let available = false;
+  let pending = null;
+  if (!endpoint || !submitButton) return { initialize: async () => false, get available() { return false; } };
+
+  const retryButton = document.createElement("button");
+  retryButton.type = "button";
+  retryButton.className = "button secondary";
+  retryButton.textContent = localeText("secure_retry", "Retry secure connection");
+  retryButton.hidden = true;
+  retryButton.dataset.secureRetry = "";
+  submitButton.insertAdjacentElement("afterend", retryButton);
+
+  const initialize = () => {
+    if (available) return Promise.resolve(true);
+    if (pending) return pending;
+    retryButton.disabled = true;
+    setFormNote(form, localeText("secure_connecting", "Connecting the secure form. You can keep filling in your inquiry."), "opening");
+    let stage = "availability";
+    pending = (async () => {
+      try {
+        const { response, result: status } = await fetchJsonWithTimeout(endpoint, {
+          method: "GET", mode: "cors", cache: "no-store", headers: { Accept: "application/json" },
+        }, 4000);
+        if (!response.ok || !status?.configured || !status.turnstileSiteKey) throw new Error("secure_unavailable");
+        stage = "verification";
+        await setupTurnstile(form, status.turnstileSiteKey);
+        available = true;
+        submitButton.hidden = false;
+        retryButton.hidden = true;
+        setFormNote(form, localeText("secure_ready", "Secure form connected. Complete the human verification, then submit your inquiry."), "opening");
+        return true;
+      } catch {
+        retryButton.hidden = false;
+        setFormNote(form, localeText("secure_unavailable", "The secure connection is unavailable. Your entries are still here. Retry, or choose WhatsApp or email to send your inquiry."), "error");
+        trackEvent("quote_connection_error", { form_location: window.location.pathname, connection_stage: stage });
+        return false;
+      } finally {
+        retryButton.disabled = false;
+      }
+    })().finally(() => { pending = null; });
+    return pending;
+  };
+  retryButton.addEventListener("click", () => { initialize(); });
+  return { initialize, get available() { return available; } };
+};
+
+// One form has one active send, including while its connection initializes.
+// Only a server-confirmed lead closes the controller to further submissions.
+const createQuoteSubmissionController = (form, endpoint, submitButton, connection, validate) => {
+  let pending = null;
+  let confirmed = false;
+  const perform = async () => {
+    if (!validate("secure")) return false;
+    if (!connection.available && !await connection.initialize()) return false;
+    if (!turnstileStates.get(form)?.token) {
+      setFormNote(form, localeText("verify", "Complete the human verification before secure submission, or use WhatsApp or email."), "error");
+      return false;
+    }
+
+    const data = new FormData(form);
+    submitButton.disabled = true;
+    form.setAttribute("aria-busy", "true");
+    setFormNote(form, localeText("sending", "Sending your inquiry securely. Please keep this page open."), "opening");
+    let result;
+    try {
+      const reply = await fetchJsonWithTimeout(endpoint, {
+        method: "POST", mode: "cors", cache: "no-store",
+        headers: { Accept: "application/json", "Content-Type": "application/json" },
+        body: JSON.stringify(getInquiryPayload(form)),
+      }, 18000);
+      result = reply.result;
+      if (!isConfirmedLeadResponse(reply.response, result)) {
+        throw new Error(result?.error || `HTTP ${reply.response.status}`);
+      }
+    } catch {
+      setFormNote(form, localeText("submit_error", "We could not confirm receipt. Your entries are still here. Verify again to retry, or use WhatsApp or email."), "error");
+      try {
+        trackEvent("lead_submit_error", { form_location: window.location.pathname, product_interest: data.get("product") || "" });
+      } catch { /* Optional telemetry must not prevent recovery. */ }
+      submitButton.disabled = false;
+      try { resetTurnstile(form); } catch { /* Other send routes and entered fields remain available. */ }
+      return false;
+    }
+
+    confirmed = true;
+    form.setAttribute("data-inquiry-confirmed", "true");
+    const receiptSaved = storeLeadReceipt({ leadId: result.leadId, pendingFileCount: getReferenceFiles(form).length });
+    try {
+      trackEvent("lead_submit_success", { form_location: window.location.pathname, product_interest: data.get("product") || "" });
+    } catch { /* A telemetry failure cannot undo server-confirmed receipt. */ }
+    if (receiptSaved) {
+      try {
+        window.location.assign(new URL(localizedSitePath("/thank-you.html"), window.location.href).href);
+        return true;
+      } catch { /* Keep the confirmation visible if navigation is unavailable. */ }
+    }
+    const confirmationText = localeText("receipt_inline", "Your inquiry was received. Keep this page for your records. If you selected local files, attach them separately in WhatsApp or email.");
+    const referenceLabel = localeText("receipt_reference", "Inquiry reference");
+    setFormNote(form, `${confirmationText} ${referenceLabel}: ${result.leadId}`, "success");
+    return true;
+  };
+  const submit = () => {
+    if (confirmed) return Promise.resolve(true);
+    if (pending) return pending;
+    pending = Promise.resolve().then(perform).finally(() => {
+      form.removeAttribute("aria-busy");
+      pending = null;
+    });
+    return pending;
+  };
+  return { submit, get pending() { return Boolean(pending); }, get confirmed() { return confirmed; } };
+};
+
 quoteForms.forEach((form, formIndex) => {
   let hasStartedQuote = false;
   let highestProgressMilestone = 0;
   let highestReadinessMilestone = 0;
   let lastReadinessSignature = "";
-  let serverSubmissionAvailable = false;
-  let secureSubmissionStarted = false;
   const leadEndpoint = form.dataset.leadEndpoint || "";
   const serverSubmitButton = form.querySelector("[data-server-submit]");
   const quoteProgress = form.querySelector("[data-quote-progress]");
@@ -1714,12 +1991,12 @@ quoteForms.forEach((form, formIndex) => {
   quoteReadiness.setAttribute("aria-labelledby", quoteReadinessTitleId);
   quoteReadiness.innerHTML = `
     <div class="quote-readiness-heading">
-      <div><span>Optional planning guidance</span><strong id="${quoteReadinessTitleId}">Improve your project brief</strong></div>
-      <small data-quote-readiness-status role="status" aria-live="polite" aria-atomic="true">Starting project context · 0 of 7</small>
+      <div><span>${localeText("readiness_eyebrow", "Project planning guidance")}</span><strong id="${quoteReadinessTitleId}">${localeText("readiness_title", "Improve your project brief")}</strong></div>
+      <small data-quote-readiness-status role="status" aria-live="polite" aria-atomic="true"></small>
     </div>
-    <p data-quote-readiness-summary>Optional commercial and technical context helps us identify the appropriate review, sample, or quotation route.</p>
-    <div class="quote-readiness-prompts" data-quote-readiness-prompts role="group" aria-label="Useful next inputs"></div>
-    <small class="quote-readiness-boundary">These inputs are optional and do not block sending. MOQ, feasibility, sample scope, price, and timing are confirmed after review. Selected local files still need to be attached through the chosen send method; shared links must be viewable.</small>
+    <p data-quote-readiness-summary>${localeText("readiness_summary_start", "Additional commercial and technical context helps us identify the appropriate review, sample, or quotation route.")}</p>
+    <div class="quote-readiness-prompts" data-quote-readiness-prompts role="group" aria-label="${localeText("readiness_next", "Useful next inputs")}"></div>
+    <small class="quote-readiness-boundary">${localeText("readiness_boundary", "Additional planning details are optional; complete the required fields to send. MOQ, feasibility, sample scope, price, and timing are confirmed after review. Selected local files must still be attached through the chosen send method; shared links must be viewable.")}</small>
   `;
   const quoteReadinessInsertionPoint = form.querySelector("[data-reference-link]")?.closest("label")
     || form.querySelector('[name="message"]')?.closest("label");
@@ -1778,7 +2055,7 @@ quoteForms.forEach((form, formIndex) => {
     if (readinessSignature !== lastReadinessSignature) {
       quoteReadiness.dataset.level = readiness.level.key;
       if (quoteReadinessStatus) {
-        quoteReadinessStatus.textContent = `${readiness.level.label} · ${readiness.completedCount} of ${readiness.totalCount}`;
+        quoteReadinessStatus.textContent = localeText("readiness_progress", "{level} · {completed} of {total}").replace("{level}", readiness.level.label).replace("{completed}", readiness.completedCount).replace("{total}", readiness.totalCount);
       }
       if (quoteReadinessSummary) quoteReadinessSummary.textContent = readiness.summary;
     }
@@ -1788,12 +2065,12 @@ quoteForms.forEach((form, formIndex) => {
       if (!readiness.missingItems.length) {
         const completeNote = document.createElement("span");
         completeNote.className = "quote-readiness-complete";
-        completeNote.textContent = "All optional planning inputs are prepared for initial review.";
+        completeNote.textContent = localeText("readiness_complete_note", "The project context inputs are prepared for initial review.");
         quoteReadinessPrompts.append(completeNote);
       } else {
         const promptLabel = document.createElement("span");
         promptLabel.className = "quote-readiness-prompt-label";
-        promptLabel.textContent = "Useful next inputs";
+        promptLabel.textContent = localeText("readiness_next", "Useful next inputs");
         quoteReadinessPrompts.append(promptLabel);
         readiness.missingItems.slice(0, 3).forEach((item) => {
           const prompt = document.createElement("button");
@@ -1819,7 +2096,7 @@ quoteForms.forEach((form, formIndex) => {
         if (readiness.missingItems.length > 3) {
           const remainingNote = document.createElement("small");
           remainingNote.className = "quote-readiness-more";
-          remainingNote.textContent = `+${readiness.missingItems.length - 3} more after these`;
+          remainingNote.textContent = localeText("readiness_more", "+{count} more after these").replace("{count}", readiness.missingItems.length - 3);
           quoteReadinessPrompts.append(remainingNote);
         }
       }
@@ -1873,6 +2150,7 @@ quoteForms.forEach((form, formIndex) => {
       else delete productSelect.dataset.buyerSuggested;
     }
     updateQuoteProgress(true);
+    updateQuoteReadiness(true);
     if (buyerTypeSelect.value) {
       trackEvent("buyer_type_select", {
         buyer_type: buyerTypeSelect.value,
@@ -1916,7 +2194,7 @@ quoteForms.forEach((form, formIndex) => {
 
     if (!validation.valid) {
       referenceFileInput.value = "";
-      if (referenceFileStatus) referenceFileStatus.textContent = `${validation.message} No file was attached.`;
+      if (referenceFileStatus) referenceFileStatus.textContent = `${validation.message} ${localeText("files_none_attached", "No file was attached.")}`;
       if (shareFilesButton) shareFilesButton.hidden = true;
       setFormNote(form, validation.message, "error");
       trackEvent("quote_reference_files_rejected", { rejection_reason: validation.reason });
@@ -1924,17 +2202,23 @@ quoteForms.forEach((form, formIndex) => {
     }
 
     if (!files.length) {
-      if (referenceFileStatus) referenceFileStatus.textContent = "Choose up to 5 files, 20 MB total. The secure form records filenames only; supported devices can share the files through the system share menu.";
+      if (referenceFileStatus) referenceFileStatus.textContent = localeText("files_note", "Choose up to 5 files, 20 MB total. This form lists your file names only; use Share Brief + Files on a supported device, attach files in WhatsApp or email, or send a file link. You can also request a quote without a roster.");
       if (shareFilesButton) shareFilesButton.hidden = true;
+      if (form.querySelector("[data-form-note]")?.dataset.state === "error") {
+        setFormNote(form, localeText("files_cleared_note", "Local files cleared. You can still send your inquiry or share a file link."), "opening");
+      }
       return;
     }
 
     const totalMegabytes = (validation.totalBytes / (1024 * 1024)).toFixed(1);
     const shareAvailable = canShareReferenceFiles(files);
     if (referenceFileStatus) {
-      referenceFileStatus.textContent = `${files.length} file${files.length === 1 ? "" : "s"} selected (${totalMegabytes} MB). ${shareAvailable ? "Use “Share Brief + Files” to pass them through your device." : "Attach them manually after WhatsApp or email opens; the secure form sends filenames only."}`;
+      referenceFileStatus.textContent = localeText("files_selected", "Selected files: {count} ({size} MB).").replace("{count}", files.length).replace("{size}", totalMegabytes) + " " + (shareAvailable ? localeText("files_share_hint", "Use “Share Brief + Files” to pass them through your device.") : localeText("files_manual_hint", "Attach them manually after WhatsApp or email opens; the secure form sends filenames only."));
     }
     if (shareFilesButton) shareFilesButton.hidden = !shareAvailable;
+    if (form.querySelector("[data-form-note]")?.dataset.state === "error") {
+      setFormNote(form, localeText("files_ready_note", "Files updated. Your project brief is ready — send via the form, WhatsApp, email, or Share Brief + Files."), "opening");
+    }
     trackEvent("quote_reference_files_selected", {
       file_count: files.length,
       file_types: [...new Set(files.map(getReferenceFileExtension))].join("|"),
@@ -1952,27 +2236,8 @@ quoteForms.forEach((form, formIndex) => {
     trackEvent("call_request_select", { call_request_type: event.currentTarget.value });
   });
 
-  const initializeSecureSubmission = () => {
-    if (secureSubmissionStarted || !leadEndpoint || !serverSubmitButton) return;
-    secureSubmissionStarted = true;
-    fetchWithTimeout(leadEndpoint, {
-      method: "GET",
-      mode: "cors",
-      cache: "no-store",
-      headers: { Accept: "application/json" },
-    }, 4000)
-      .then((response) => response.ok ? response.json() : { configured: false })
-      .then(async (status) => {
-        if (!status.configured || !status.turnstileSiteKey) return;
-        await setupTurnstile(form, status.turnstileSiteKey);
-        serverSubmissionAvailable = true;
-        serverSubmitButton.hidden = false;
-        setFormNote(form, localeText("verify", "Secure server submission is available. Complete the human verification, then submit."), "success");
-      })
-      .catch(() => {
-        // WhatsApp, email, and copy remain available when the server check cannot complete.
-      });
-  };
+  const secureSubmission = createSecureSubmissionController(form, leadEndpoint, serverSubmitButton);
+  const initializeSecureSubmission = secureSubmission.initialize;
 
   if (leadEndpoint && serverSubmitButton) {
     form.addEventListener("focusin", initializeSecureSubmission, { once: true });
@@ -1988,67 +2253,10 @@ quoteForms.forEach((form, formIndex) => {
     }
   }
 
-  form.addEventListener("submit", async (event) => {
+  const quoteSubmission = createQuoteSubmissionController(form, leadEndpoint, serverSubmitButton, secureSubmission, validateQuoteForm);
+  form.addEventListener("submit", (event) => {
     event.preventDefault();
-    if (!validateQuoteForm("secure")) return;
-
-    if (!serverSubmissionAvailable || !leadEndpoint || !serverSubmitButton) {
-      form.querySelector("[data-whatsapp-inquiry]")?.click();
-      return;
-    }
-
-    if (!turnstileStates.get(form)?.token) {
-      setFormNote(form, localeText("verify", "Complete the human verification before secure submission, or use WhatsApp or email."), "error");
-      return;
-    }
-
-    const data = new FormData(form);
-    serverSubmitButton.disabled = true;
-    setFormNote(form, localeText("sending", "Sending your inquiry securely..."), "opening");
-
-    try {
-      const response = await fetchWithTimeout(leadEndpoint, {
-        method: "POST",
-        mode: "cors",
-        cache: "no-store",
-        headers: {
-          Accept: "application/json",
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(getInquiryPayload(form)),
-      }, 18000);
-
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok || !result.ok) {
-        throw new Error(result.error || `HTTP ${response.status}`);
-      }
-
-      trackEvent("lead_submit_success", {
-        form_location: window.location.pathname,
-        product_interest: data.get("product") || "",
-      });
-      if (storeLeadReceipt()) {
-        window.location.assign(new URL(localizedSitePath("/thank-you.html"), window.location.href).href);
-      } else {
-        setFormNote(
-          form,
-          "Your inquiry was received, but this browser could not open the one-time confirmation page. Please keep this page for your records.",
-          "success",
-        );
-      }
-    } catch {
-      setFormNote(
-        form,
-        "We could not confirm receipt, so this inquiry has not been marked as received. Please use WhatsApp or email instead.",
-        "error",
-      );
-      trackEvent("lead_submit_error", {
-        form_location: window.location.pathname,
-        product_interest: data.get("product") || "",
-      });
-      serverSubmitButton.disabled = false;
-      resetTurnstile(form);
-    }
+    quoteSubmission.submit();
   });
 
   form.querySelector("[data-whatsapp-inquiry]")?.addEventListener("click", () => {
@@ -2063,8 +2271,8 @@ quoteForms.forEach((form, formIndex) => {
     setFormNote(
       form,
       files.length
-        ? "Opening WhatsApp with the project brief. Attach the selected files manually in the chat."
-        : "Opening WhatsApp with the project brief...",
+        ? localeText("whatsapp_open_files", "Opening WhatsApp with the project brief. Attach the selected files manually in the chat.")
+        : localeText("whatsapp_open", "Opening WhatsApp with the project brief..."),
       "opening",
     );
     trackEvent("whatsapp_click", {
@@ -2090,8 +2298,8 @@ quoteForms.forEach((form, formIndex) => {
     setFormNote(
       form,
       files.length
-        ? "Opening your email app. Attach the selected files manually, then send the message. It is not counted as received until it reaches the mailbox."
-        : "Opening your email app. This is not counted as received until you send the message and it reaches the mailbox.",
+        ? localeText("email_open_files", "Opening your email app. Attach the selected files manually, then send the message. It is not counted as received until it reaches the mailbox.")
+        : localeText("email_open", "Opening your email app. This is not counted as received until you send the message and it reaches the mailbox."),
       "opening",
     );
     trackEvent("email_click", {
@@ -2120,7 +2328,7 @@ quoteForms.forEach((form, formIndex) => {
 
       setFormNote(
         form,
-        "Project brief copied. Paste it into your preferred email or messaging app.",
+        localeText("copied", "Project brief copied. Paste it into your preferred email or messaging app."),
         "success",
       );
       trackEvent("quote_copy_brief", { product_interest: data.get("product") || "" });
@@ -2148,14 +2356,16 @@ quoteForms.forEach((form, formIndex) => {
         text: ["GloryStarWear custom sportswear inquiry", "", ...getInquiryLines(form)].join("\n"),
         files,
       });
-      setFormNote(form, "Your device share menu accepted the brief and files. Confirm delivery in the app you selected.", "success");
+      setFormNote(form, localeText("files_shared", "Your device share menu accepted the brief and files. Confirm delivery in the app you selected."), "success");
       trackEvent("quote_reference_files_shared", {
         file_count: files.length,
         file_types: [...new Set(files.map(getReferenceFileExtension))].join("|"),
       });
     } catch (error) {
-      if (error?.name !== "AbortError") {
-        setFormNote(form, "The device could not share these files. Use WhatsApp or email and attach them manually.", "error");
+      if (error?.name === "AbortError") {
+        setFormNote(form, localeText("files_share_cancelled", "Sharing was cancelled. Your project brief is still here — edit, copy it, or send via WhatsApp, email, or a file link."), "opening");
+      } else {
+        setFormNote(form, localeText("files_share_failed", "The device could not share these files. Use WhatsApp or email and attach them manually."), "error");
       }
     } finally {
       shareFilesButton.disabled = false;
@@ -2213,13 +2423,13 @@ const setupProductDetailExplorer = () => {
     if (!cardContent || cardContent.querySelector(".sku-quote-link")) return;
     const actions = document.createElement("nav");
     actions.className = "sku-card-actions";
-    actions.setAttribute("aria-label", `${directionLabel} actions`);
+    actions.setAttribute("aria-label", localeText("detail_card_actions", "{name} actions").replace("{name}", directionLabel));
     const existingDetailLink = cardContent.querySelector(".detail-link");
     if (existingDetailLink) actions.append(existingDetailLink);
     const quoteLink = document.createElement("a");
     quoteLink.className = "detail-link sku-quote-link";
     quoteLink.href = productQuoteHref;
-    quoteLink.textContent = "Ask about this direction";
+    quoteLink.textContent = localeText("detail_direction_quote", "Ask about this direction");
     quoteLink.addEventListener("click", () => {
       try {
         sessionStorage.setItem(productDirectionStorageKey, JSON.stringify({
@@ -2248,14 +2458,16 @@ const setupProductDetailExplorer = () => {
     if (!image.dataset.evidenceStatus) image.dataset.evidenceStatus = "illustrative";
     if (!image.dataset.mediaKind) image.dataset.mediaKind = "product-planning-reference";
     picture.dataset.evidenceStatus = image.dataset.evidenceStatus;
-    if (image.alt && !image.alt.toLowerCase().startsWith("illustrative product-planning reference")) {
-      image.alt = `Illustrative product-planning reference: ${image.alt}`;
+    const referencePrefix = localeText("detail_reference_caption", "Illustrative product-planning reference");
+    const normalizedAlt = image.alt.trim().toLocaleLowerCase();
+    if (image.alt && !normalizedAlt.startsWith("illustrative product-planning reference") && !normalizedAlt.startsWith(referencePrefix.toLocaleLowerCase())) {
+      image.alt = `${referencePrefix}: ${image.alt}`;
     }
     seenImageSources.add(imageSource);
     mediaItems.push({ picture, title, description });
   };
 
-  addMediaItem(hero.querySelector("picture"), "Collection overview", productSummary);
+  addMediaItem(hero.querySelector("picture"), localeText("detail_collection_overview", "Collection overview"), productSummary);
   skuCards.forEach((card, index) => {
     const title = card.querySelector("h3")?.textContent.trim() || `Product direction ${index + 1}`;
     const description = card.querySelector("li, p")?.textContent.trim() || "Review this direction against the approved specification and sample.";
@@ -2266,21 +2478,28 @@ const setupProductDetailExplorer = () => {
   const evidenceSlotLabels = /accessories|caps|bags|packaging|socks/.test(productSlug)
     ? ["Exterior", "Interior", "Base or reverse", "Closure and construction", "Logo or decoration"]
     : ["Front", "Back", "Fabric macro", "Stitch or seam macro", "Print or decoration macro"];
+  const evidenceUiKeys = {
+    "Front": "detail_evidence_front", "Back": "detail_evidence_back", "Fabric macro": "detail_evidence_fabric",
+    "Stitch or seam macro": "detail_evidence_seam", "Print or decoration macro": "detail_evidence_print",
+    "Exterior": "detail_evidence_exterior", "Interior": "detail_evidence_interior", "Base or reverse": "detail_evidence_base",
+    "Closure and construction": "detail_evidence_closure", "Logo or decoration": "detail_evidence_logo",
+  };
+  const translatedEvidenceLabels = evidenceSlotLabels.map((label) => localeText(evidenceUiKeys[label], label));
   const planningResource = /basketball|football|futsal|soccer|volleyball|baseball|softball|rugby|hockey|cricket|netball|lacrosse|teamwear|team-polo|referee|cheer|esports|wrestling|badminton|handball|table-tennis|bowling|darts|ultimate/.test(productSlug)
     ? {
-        href: "../assets/downloads/teamwear-roster-packing-template.csv",
-        name: "Teamwear Roster Template",
+        href: "/assets/downloads/teamwear-roster-packing-template.csv",
+        name: localeText("detail_roster_download", "Teamwear Roster Template"),
         analytics: "teamwear-roster-packing-template",
       }
     : /yoga|pilates|activewear|sports-bras|leggings|gym|training|athleisure|seamless|plus-size|compression/.test(productSlug)
       ? {
-          href: "../assets/downloads/private-label-activewear-collection-planner.csv",
-          name: "Collection Planner",
+          href: "/assets/downloads/private-label-activewear-collection-planner.csv",
+          name: localeText("detail_collection_download", "Collection Planner"),
           analytics: "private-label-activewear-collection-planner",
         }
       : {
-          href: "../assets/downloads/sportswear-collection-development-brief.csv",
-          name: "Product Brief CSV",
+          href: "/assets/downloads/sportswear-collection-development-brief.csv",
+          name: localeText("detail_planning_download", "Product Brief CSV"),
           analytics: "sportswear-collection-development-brief",
         };
 
@@ -2296,7 +2515,7 @@ const setupProductDetailExplorer = () => {
         <div class="product-detail-stage" id="${stageId}" role="tabpanel" tabindex="0">
           <div class="product-detail-stage-media" data-product-detail-stage-media></div>
           <div class="product-detail-stage-caption" role="status" aria-live="polite">
-            <span>Selected planning reference</span>
+            <span data-product-ui="detail_selected_reference">Selected planning reference</span>
             <strong data-product-detail-stage-title></strong>
             <p data-product-detail-stage-description></p>
           </div>
@@ -2304,60 +2523,68 @@ const setupProductDetailExplorer = () => {
         <div class="product-detail-thumbnails" role="tablist" aria-label="Choose an illustrative product-planning reference" data-product-detail-thumbnails></div>
         <div class="product-detail-evidence-checklist">
           <div class="product-detail-evidence-heading">
-            <div><span>Real style-specific detail pack</span><strong>Five evidence views to request before approval</strong></div>
-            <a href="./lookbook.html#illustrative-detail-board-heading">See the five-view submission standard</a>
+            <div><span data-product-ui="detail_evidence_pack">Real style-specific detail pack</span><strong data-product-ui="detail_evidence_heading">Five evidence views to request before approval</strong></div>
+            <a href="./lookbook.html#illustrative-detail-board-heading" data-product-ui="detail_evidence_link">See the five-view submission standard</a>
           </div>
-          <div class="product-detail-evidence-slots">
-            ${evidenceSlotLabels.map((label, index) => `
+          <details class="product-detail-group"><summary data-product-ui="detail_show_evidence">Show the five evidence views</summary><div class="product-detail-evidence-slots">
+            ${translatedEvidenceLabels.map((label, index) => `
               <div>
                 <span>${String(index + 1).padStart(2, "0")}</span>
                 <strong>${label}</strong>
-                <small>Real style-specific image not yet provided in a controlled evidence record.</small>
+                <small data-product-ui="detail_evidence_pending">Real style-specific image not yet provided in a controlled evidence record.</small>
               </div>
             `).join("")}
-          </div>
+          </div></details>
         </div>
-        <p class="product-detail-disclosure"><strong>Illustrative product-planning references:</strong> Unless a view is separately marked with a verified evidence record, treat every image in this explorer as illustrative—not a photograph of available stock, current production, a customer order, or an approved product specification. Confirm the actual sample, material, construction, color, decoration, and packaging for your project.</p>
+        <p class="product-detail-disclosure"><strong data-product-ui="detail_illustration_title">Illustrative product-planning references:</strong> <span data-product-ui="detail_illustration_body">Unless a view is separately marked with a verified evidence record, treat every image in this explorer as illustrative—not a photograph of available stock, current production, a customer order, or an approved product specification. Confirm the actual sample, material, construction, color, decoration, and packaging for your project.</span></p>
       </div>
       <div class="product-detail-summary">
-        <p class="eyebrow">Interactive product details</p>
+        <p class="eyebrow" data-product-ui="detail_eyebrow">Interactive product details</p>
         <h2 id="${headingId}"></h2>
         <p class="product-detail-intro"></p>
         <div class="product-detail-facts" aria-label="Product detail overview">
-          <div><span>Visual references</span><strong>${visibleMediaItems.length}</strong></div>
-          <div><span>Product directions</span><strong>${skuCards.length}</strong></div>
-          <div><span>Bulk release</span><strong>Sample approval</strong></div>
+          <div><span data-product-ui="detail_visual_references">Visual references</span><strong>${visibleMediaItems.length}</strong></div>
+          <div><span data-product-ui="detail_product_directions">Product directions</span><strong>${skuCards.length}</strong></div>
+          <div><span data-product-ui="detail_bulk_release">Bulk release</span><strong data-product-ui="detail_sample_approval">Sample approval</strong></div>
         </div>
         <div class="product-detail-groups" data-product-detail-groups></div>
         <div class="product-detail-buyer-route">
-          <strong>Who is buying this product?</strong>
+          <strong data-product-ui="detail_buyer_question">Who is buying this product?</strong>
           <nav aria-label="Choose a buyer route for this product">
-            <a href="${getProductQuoteHref(window.location.pathname, "startup_brand")}" data-product-buyer-route="startup_brand">Startup</a>
-            <a href="${getProductQuoteHref(window.location.pathname, "established_brand")}" data-product-buyer-route="established_brand">Established brand</a>
-            <a href="${getProductQuoteHref(window.location.pathname, "dealer_distributor")}" data-product-buyer-route="dealer_distributor">Distributor</a>
-            <a href="${getProductQuoteHref(window.location.pathname, "club_school_team")}" data-product-buyer-route="club_school_team">Club or school</a>
+            <a href="${getProductQuoteHref(window.location.pathname, "startup_brand")}" data-product-buyer-route="startup_brand" data-product-ui="detail_buyer_startup">Startup</a>
+            <a href="${getProductQuoteHref(window.location.pathname, "established_brand")}" data-product-buyer-route="established_brand" data-product-ui="detail_buyer_brand">Established brand</a>
+            <a href="${getProductQuoteHref(window.location.pathname, "dealer_distributor")}" data-product-buyer-route="dealer_distributor" data-product-ui="detail_buyer_distributor">Distributor</a>
+            <a href="${getProductQuoteHref(window.location.pathname, "club_school_team")}" data-product-buyer-route="club_school_team" data-product-ui="detail_buyer_team">Club or school</a>
           </nav>
         </div>
         <div class="product-detail-actions">
-          <a class="button primary" href="${productQuoteHref}"><i data-lucide="send"></i>Request Details &amp; Quote</a>
-          <a class="button secondary" href="../fabrics.html"><i data-lucide="swatch-book"></i>Compare Fabrics</a>
+          <a class="button primary" href="${productQuoteHref}"><i data-lucide="send"></i><span data-product-ui="detail_quote">Request Details &amp; Quote</span></a>
+          <a class="button secondary" href="../fabrics.html"><i data-lucide="swatch-book"></i><span data-product-ui="detail_compare_fabrics">Compare Fabrics</span></a>
           <a class="button secondary" href="${planningResource.href}" download data-resource-download="${planningResource.analytics}"><i data-lucide="download"></i>${planningResource.name}</a>
-          <button class="button secondary product-shortlist-toggle" type="button" aria-pressed="false" data-product-shortlist-toggle><i data-lucide="bookmark-plus"></i><span>Add to Shortlist</span></button>
+          <button class="button secondary product-shortlist-toggle" type="button" aria-pressed="false" data-product-shortlist-toggle><i data-lucide="bookmark-plus"></i><span data-product-ui="detail_shortlist_add">Add to Shortlist</span></button>
         </div>
         <div class="product-detail-shortlist" data-product-shortlist-panel>
-          <div class="product-shortlist-heading"><div><span>Multi-product brief</span><strong>Project shortlist</strong></div><small data-product-shortlist-count>0 of 4 saved</small></div>
-          <p>Save up to four product directions, compare them while browsing, and carry the list into one structured inquiry.</p>
+          <div class="product-shortlist-heading"><div><span data-product-ui="detail_multi_brief">${localeText("quote_multi_eyebrow", "Multi-product brief")}</span><strong data-product-ui="detail_shortlist_title">Project shortlist</strong></div><small data-product-shortlist-count>0 of 4 saved</small></div>
+          <p data-product-ui="detail_shortlist_intro">Save up to four product directions, compare them while browsing, and carry the list into one structured inquiry.</p>
           <div class="product-shortlist-items" data-product-shortlist-items></div>
-          <div class="product-shortlist-footer"><span data-product-shortlist-note role="status" aria-live="polite">Saved only in this browser tab for the current inquiry.</span><a href="../contact.html#quote-form" data-product-shortlist-quote hidden>Build a Multi-Product Brief <span aria-hidden="true">→</span></a></div>
+          <div class="product-shortlist-footer"><span data-product-shortlist-note role="status" aria-live="polite">Saved only in this browser tab for the current inquiry.</span><a href="../contact.html#quote-form" data-product-shortlist-quote hidden><span data-product-ui="detail_build_brief">Build a Multi-Product Brief</span> <span aria-hidden="true">→</span></a></div>
         </div>
-        <small class="product-detail-boundary">MOQ, sample cost, lead time, material availability, construction, decoration, testing, and reorder conditions are confirmed against the exact brief.</small>
+        <small class="product-detail-boundary" data-product-ui="detail_boundary">MOQ, sample cost, lead time, material availability, construction, decoration, testing, and reorder conditions are confirmed against the exact brief.</small>
       </div>
     </div>
   `;
 
-  section.querySelector("h2").textContent = `${productName}: planning references, options, and specification points`;
+  section.querySelectorAll("[data-product-ui]").forEach((element) => {
+    element.textContent = localeText(element.dataset.productUi, element.textContent);
+  });
+  section.querySelector("[data-product-detail-thumbnails]").setAttribute("aria-label", localeText("detail_gallery_label", "Choose an illustrative product-planning reference"));
+  section.querySelector(".product-detail-buyer-route nav").setAttribute("aria-label", localeText("detail_buyer_nav", "Choose a buyer route for this product"));
+  section.querySelector(".product-detail-facts").setAttribute("aria-label", localeText("detail_fact_label", "Product detail overview"));
+  section.querySelector("h2").textContent = `${productName}: ${localeText("detail_heading_suffix", "planning references, options, and specification points")}`;
   section.querySelector(".product-detail-intro").textContent = productSummary;
-  hero.insertAdjacentElement("afterend", section);
+  const quoteIntro = hero.nextElementSibling;
+  const detailInsertionPoint = quoteIntro?.matches("[data-quote-intro]") ? quoteIntro : hero;
+  detailInsertionPoint.insertAdjacentElement("afterend", section);
   document.documentElement.classList.add("has-product-detail-explorer");
 
   const shortlistToggle = section.querySelector("[data-product-shortlist-toggle]");
@@ -2383,24 +2610,24 @@ const setupProductDetailExplorer = () => {
     }
     if (shortlistToggleLabel) {
       shortlistToggleLabel.textContent = currentIsSelected
-        ? "Remove from Shortlist"
+        ? localeText("detail_shortlist_remove", "Remove from Shortlist")
         : shortlistIsFull
-          ? "Shortlist Full"
-          : "Add to Shortlist";
+          ? localeText("detail_shortlist_full", "Shortlist Full")
+          : localeText("detail_shortlist_add", "Add to Shortlist");
     }
-    if (shortlistCount) shortlistCount.textContent = `${productShortlist.length} of 4 saved`;
+    if (shortlistCount) shortlistCount.textContent = localeText("detail_shortlist_count", "{count} of 4 saved").replace("{count}", String(productShortlist.length));
     if (shortlistQuote) shortlistQuote.hidden = productShortlist.length === 0;
     if (shortlistNote) {
       shortlistNote.textContent = message || (shortlistIsFull && !currentIsSelected
-        ? "Four directions saved. Remove one before adding this product."
-        : "Saved only in this browser tab for the current inquiry.");
+        ? localeText("detail_shortlist_limit", "Four directions saved. Remove one before adding this product.")
+        : localeText("detail_shortlist_saved", "Saved only in this browser tab for the current inquiry."));
     }
     if (!shortlistItems) return;
     shortlistItems.replaceChildren();
     if (!productShortlist.length) {
       const emptyState = document.createElement("span");
       emptyState.className = "product-shortlist-empty";
-      emptyState.textContent = "No product directions saved yet.";
+      emptyState.textContent = localeText("detail_shortlist_empty", "No product directions saved yet.");
       shortlistItems.append(emptyState);
       return;
     }
@@ -2414,11 +2641,11 @@ const setupProductDetailExplorer = () => {
       const removeButton = document.createElement("button");
       removeButton.type = "button";
       removeButton.textContent = "×";
-      removeButton.setAttribute("aria-label", `Remove ${item.label} from the project shortlist`);
+      removeButton.setAttribute("aria-label", localeText("detail_shortlist_remove_label", "Remove {name} from the project shortlist").replace("{name}", item.label));
       removeButton.addEventListener("click", () => {
         productShortlist = productShortlist.filter((candidate) => candidate.slug !== item.slug);
         saveStoredProductShortlist(productShortlist);
-        renderProductShortlist(`${item.label} removed from the project shortlist.`);
+        renderProductShortlist(localeText("detail_shortlist_removed", "{name} removed from the project shortlist.").replace("{name}", item.label));
         trackEvent("product_shortlist_update", {
           action: "remove",
           product_slug: item.slug,
@@ -2433,7 +2660,7 @@ const setupProductDetailExplorer = () => {
   shortlistToggle?.addEventListener("click", () => {
     const currentIsSelected = productShortlist.some((item) => item.slug === productSlug);
     if (!currentIsSelected && productShortlist.length >= 4) {
-      renderProductShortlist("Four directions are already saved. Remove one before adding this product.");
+      renderProductShortlist(localeText("detail_shortlist_limit", "Four directions are already saved. Remove one before adding this product."));
       return;
     }
     if (currentIsSelected) {
@@ -2442,7 +2669,7 @@ const setupProductDetailExplorer = () => {
       productShortlist.push(currentShortlistItem);
     }
     saveStoredProductShortlist(productShortlist);
-    renderProductShortlist(`${currentShortlistItem.label} ${currentIsSelected ? "removed from" : "added to"} the project shortlist.`);
+    renderProductShortlist(localeText(currentIsSelected ? "detail_shortlist_removed" : "detail_shortlist_added", currentIsSelected ? "{name} removed from the project shortlist." : "{name} added to the project shortlist.").replace("{name}", currentShortlistItem.label));
     trackEvent("product_shortlist_update", {
       action: currentIsSelected ? "remove" : "add",
       product_slug: productSlug,
@@ -2474,7 +2701,11 @@ const setupProductDetailExplorer = () => {
     details.className = "product-detail-group";
     details.open = isOpen;
     const summary = document.createElement("summary");
-    summary.textContent = title;
+    summary.textContent = localeText({
+      "Product styles and options": "detail_styles",
+      "Materials, construction, and branding": "detail_materials",
+      "What to confirm before quotation": "detail_before_quote",
+    }[title], title);
     const list = document.createElement("ul");
     items.forEach(({ label, text: itemText }) => {
       const item = document.createElement("li");
@@ -2574,7 +2805,7 @@ const setupProductDetailExplorer = () => {
     button.id = `product-detail-tab-${productSlug}-${index + 1}`;
     button.setAttribute("role", "tab");
     button.setAttribute("aria-controls", stageId);
-    button.setAttribute("aria-label", `Show ${item.title}`);
+    button.setAttribute("aria-label", localeText("detail_show_reference", "Show {name}").replace("{name}", item.title));
     const position = document.createElement("span");
     position.className = "product-detail-thumbnail-position";
     position.textContent = String(index + 1).padStart(2, "0");
@@ -2582,7 +2813,7 @@ const setupProductDetailExplorer = () => {
     label.className = "product-detail-thumbnail-label";
     label.textContent = item.title;
     const status = document.createElement("small");
-    status.textContent = "Illustrative reference";
+    status.textContent = localeText("detail_reference_caption", "Illustrative reference");
     button.append(position, label, status);
     button.addEventListener("click", () => showMediaItem(index, true));
     thumbnailButtons.push(button);
@@ -2763,7 +2994,7 @@ if (fabricLibrary) {
           removeButton.type = "button";
           removeButton.className = "fabric-shortlist-remove";
           removeButton.dataset.fabricShortlistRemove = item.id;
-          removeButton.textContent = "Remove";
+          removeButton.textContent = localeText("quote_multi_remove", "Remove");
           removeButton.setAttribute("aria-label", `Remove ${item.id} — ${item.name} from shortlist`);
           listItem.append(itemLabel, removeButton);
           shortlistItems.append(listItem);

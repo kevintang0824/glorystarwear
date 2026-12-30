@@ -1,4 +1,4 @@
-const { randomUUID } = require("node:crypto");
+const { createHash, randomUUID } = require("node:crypto");
 
 const allowedOrigins = new Set([
   "https://glorystarwears.com",
@@ -62,6 +62,16 @@ const isAllowedTurnstileHostname = (hostname) => {
   return /^glorystarwear-[a-z0-9-]+-glorystarpack-s-projects\.vercel\.app$/.test(hostname);
 };
 
+// A new verification token is a new validation attempt; the inquiry's stable
+// persistence ID must still survive a buyer's explicit retry.
+const verificationIdempotencyKey = (leadId, token) => {
+  const digest = createHash("sha256").update(leadId).update("\0").update(token).digest();
+  digest[6] = (digest[6] & 0x0f) | 0x40;
+  digest[8] = (digest[8] & 0x3f) | 0x80;
+  const hex = digest.subarray(0, 16).toString("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+};
+
 const verifyTurnstile = async ({ token, secret, remoteIp, idempotencyKey }) => {
   const formData = new URLSearchParams({
     secret,
@@ -82,13 +92,14 @@ const verifyTurnstile = async ({ token, secret, remoteIp, idempotencyKey }) => {
   return verification.success === true && isAllowedTurnstileHostname(cleanText(verification.hostname, 240));
 };
 
-module.exports = async function leadHandler(request, response) {
+// Cloudflare supplies request-scoped bindings; Vercel retains its environment default.
+module.exports = async function leadHandler(request, response, environment = process.env) {
   const origin = cleanText(request.headers.origin, 240);
   const originAllowed = isAllowedOrigin(origin);
-  const webhookUrl = process.env.LEAD_WEBHOOK_URL || "";
-  const webhookSecret = process.env.LEAD_WEBHOOK_SECRET || "";
-  const turnstileSecret = process.env.TURNSTILE_SECRET_KEY || "";
-  const turnstileSiteKey = process.env.TURNSTILE_SITE_KEY || "";
+  const webhookUrl = environment.LEAD_WEBHOOK_URL || "";
+  const webhookSecret = environment.LEAD_WEBHOOK_SECRET || "";
+  const turnstileSecret = environment.TURNSTILE_SECRET_KEY || "";
+  const turnstileSiteKey = environment.TURNSTILE_SITE_KEY || "";
   const receiverConfigured = Boolean(webhookUrl && webhookSecret && turnstileSecret && turnstileSiteKey);
 
   response.setHeader("Cache-Control", "no-store");
@@ -185,7 +196,7 @@ module.exports = async function leadHandler(request, response) {
       token: turnstileToken,
       secret: turnstileSecret,
       remoteIp,
-      idempotencyKey: lead.leadId,
+      idempotencyKey: verificationIdempotencyKey(lead.leadId, turnstileToken),
     });
     if (!humanVerified) {
       return response.status(400).json({ ok: false, error: "human_verification_failed" });

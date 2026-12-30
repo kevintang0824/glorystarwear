@@ -86,6 +86,15 @@ async function rejected(body, status, error, headers = {}) {
 }
 
 try {
+  const migratedEnv = environment();
+  migratedEnv.SITE_LEAD_WEBHOOK_SECRET = "local-migrated-site-secret";
+  const migratedResponse = await worker.fetch(request(event("Migrated gateway test"), {
+    Authorization: `Bearer ${migratedEnv.SITE_LEAD_WEBHOOK_SECRET}`,
+  }), migratedEnv);
+  assert.equal(migratedResponse.status, 201, "The migrated gateway's separate credential can persist leads");
+  assert.equal((await worker.fetch(request(event("Existing gateway remains valid")), migratedEnv)).status, 201);
+  assert.equal((await worker.fetch(request(event("Invalid credential"), { Authorization: "Bearer invalid" }), migratedEnv)).status, 401);
+
   const referenceLink = "https://files.example/authorized-reference";
   const projectTail = "PROJECT-END: deliver the blue uniforms separately.";
   const composed = [

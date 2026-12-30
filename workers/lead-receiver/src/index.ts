@@ -170,7 +170,7 @@ const saveLead = async (env: Env, lead: Lead) => env.DB.prepare(
   JSON.stringify(lead.campaign),
 ).run();
 
-const handleRequest = async (request: Request, env: Env) => {
+const handleRequest = async (request: Request, env: Env & { SITE_LEAD_WEBHOOK_SECRET?: string }) => {
   const url = new URL(request.url);
 
   if (request.method === "GET" && url.pathname === "/health") {
@@ -183,7 +183,13 @@ const handleRequest = async (request: Request, env: Env) => {
   }
 
   const providedSecret = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "") || "";
-  if (!providedSecret || !env.LEAD_WEBHOOK_SECRET || !(await secretsMatch(providedSecret, env.LEAD_WEBHOOK_SECRET))) {
+  // The migrated site has its own credential; keep the prior gateway's key
+  // valid so moving hosting does not invalidate the existing rollback path.
+  const expectedSecrets = [env.LEAD_WEBHOOK_SECRET, env.SITE_LEAD_WEBHOOK_SECRET].filter((value): value is string => Boolean(value));
+  const matches = providedSecret
+    ? await Promise.all(expectedSecrets.map((expected) => secretsMatch(providedSecret, expected)))
+    : [];
+  if (!matches.some(Boolean)) {
     return json({ ok: false, error: "unauthorized" }, 401);
   }
 

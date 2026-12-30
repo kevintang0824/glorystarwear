@@ -2481,6 +2481,49 @@ h3 {
   padding-bottom: 4px;
 }
 
+.quote-start {
+  scroll-margin-top: 96px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(24px, 4vw, 56px);
+  margin-top: 28px;
+}
+
+.quote-start-facts {
+  display: grid;
+  gap: 20px;
+}
+
+.quote-start-facts article {
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.quote-start-facts h3 {
+  margin: 0 0 8px;
+  color: var(--forest);
+  font-size: 19px;
+}
+
+.quote-start-facts p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.quote-start .section-actions { margin-top: 0; }
+.quote-start .button { width: 100%; }
+.quote-start select { min-width: 0; }
+
+.inquiry-reference code { overflow-wrap: anywhere; }
+[data-thank-you-files][hidden],
+[data-thank-you-reference][hidden] { display: none; }
+
+@media (max-width: 800px) {
+  .quote-start { grid-template-columns: minmax(0, 1fr); }
+}
+
 .quote-form-heading span {
   color: var(--green-text);
   font-size: 12px;
@@ -5028,6 +5071,16 @@ main {
   grid-column: 2;
   min-width: 0;
   justify-self: center;
+  gap: 2px;
+}
+
+html[lang="ru"] .site-header .desktop-nav {
+  font-size: 12px;
+}
+
+html[lang="ru"] .site-header .desktop-nav > a,
+html[lang="ru"] .site-header .nav-trigger {
+  padding-inline: 6px;
 }
 
 .site-header .header-cta,
@@ -5068,6 +5121,13 @@ main {
   line-height: 1.2;
   opacity: 0.62;
   text-transform: uppercase;
+}
+
+.site-header .brand-name small {
+  max-inline-size: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .desktop-nav {
