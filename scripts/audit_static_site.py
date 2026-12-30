@@ -19,7 +19,7 @@ from site_chrome import site_footer_markup, site_header_markup
 
 ROOT = Path(__file__).resolve().parent.parent
 PRODUCTION_ORIGIN = "https://glorystarwears.com"
-EXPECTED_SCRIPT_VERSION = "20261223-1"
+EXPECTED_SCRIPT_VERSION = "20261230-1"
 EXPECTED_FORM_STYLE_VERSION = "20261117-1"
 CATALOG_PATH = ROOT / "scripts" / "product_expansion_catalog.json"
 CATALOG_ITEMS = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
@@ -919,7 +919,7 @@ def main():
         "INSERT OR IGNORE INTO leads": "idempotent D1 insert",
         "lead_rate_limits": "persistent lead rate limit",
         "retention_until <= datetime('now')": "scheduled retention deletion",
-        "satisfies ExportedHandler<Env>": "generated Worker binding type check",
+        "satisfies ExportedHandler<ReceiverEnv>": "generated Worker binding type check",
     }
     for marker, label in required_lead_worker_markers.items():
         if marker not in lead_worker_source:
@@ -2665,7 +2665,8 @@ def main():
                 "glorystarwear-analytics-consent-v1": "analytics preference storage disclosure",
                 "Advertising storage, advertising user data, and ad personalization remain denied": "advertising consent disclosure",
                 "data-manage-analytics-consent": "analytics choice control",
-                "dedicated Cloudflare D1 inquiry database": "secure lead storage disclosure",
+                "private Cloudflare D1 inquiry database": "secure lead storage disclosure",
+                "Cloudflare Email Service sends the inquiry reference": "sales email notification disclosure",
                 "365 days after receipt": "secure-form retention period",
                 "Cloudflare Turnstile": "automated-spam protection disclosure",
             }
@@ -2676,7 +2677,8 @@ def main():
         if "data-quote-form" in source:
             required_form_markers = {
                 'name="consent" type="checkbox" required': "required privacy consent",
-                "data-server-submit": "server submit control",
+                'method="post" action="/api/lead" data-quote-form': "POST-only inquiry form",
+                "data-server-submit hidden disabled": "script-gated server submit control",
                 "data-whatsapp-inquiry": "WhatsApp fallback",
                 "data-email-inquiry": "email fallback",
                 "data-copy-inquiry": "copy fallback",

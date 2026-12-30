@@ -36,7 +36,7 @@
     <link rel="preload" as="image" type="image/avif" fetchpriority="high" href="/assets/images/hero-brand-campaign.avif" imagesrcset="/assets/images/hero-brand-campaign-900.avif 900w, /assets/images/hero-brand-campaign-1200.avif 1200w, /assets/images/hero-brand-campaign.avif 1672w" imagesizes="100vw" />
     <link rel="stylesheet" href="/styles.css?v=20261117-1" />
     <script src="/assets/vendor/lucide.min.js?v=20260722-1" defer></script>
-    <script src="/script.js?v=20261223-1" defer></script>
+    <script src="/script.js?v=20261230-1" defer></script>
     <script src="/assets/language.js?v=20260903-2" defer></script>
     <link rel="alternate" hreflang="en" href="https://glorystarwears.com/">
     <link rel="alternate" hreflang="fr" href="https://glorystarwears.com/fr/">
@@ -807,7 +807,8 @@
             </a>
           </div>
         </div>
-        <form class="quote-form" data-quote-form data-lead-endpoint="/api/lead" aria-label="Formulario de presupuesto de ropa deportiva personalizada">
+        <noscript><p>Active JavaScript para usar el formulario seguro o utilice los enlaces de correo electrónico o WhatsApp de arriba. Incluya el producto del sitio, el modelo, el enlace de la página y lo que necesita.</p></noscript>
+        <form class="quote-form" method="post" action="/api/lead" data-quote-form data-lead-endpoint="/api/lead" aria-label="Formulario de presupuesto de ropa deportiva personalizada">
           <div class="quote-form-heading">
             <span>Proyecto breve</span>
             <strong>Empieza con cinco datos esenciales</strong>
@@ -822,11 +823,11 @@
           <div class="quote-form-grid">
             <label>
               Nombre
-              <input name="name" type="text" placeholder="Tu nombre" autocomplete="name" required />
+              <input name="name" type="text" placeholder="Tu nombre" autocomplete="name" maxlength="120" required />
             </label>
             <label>
               Correo profesional
-              <input name="email" type="email" placeholder="you@brand.com" autocomplete="email" inputmode="email" required />
+              <input name="email" type="email" placeholder="you@brand.com" autocomplete="email" inputmode="email" maxlength="180" required />
             </label>
           </div>
           <div class="quote-form-grid">
@@ -918,17 +919,18 @@
 </select>
           </label>
           <div class="quote-form-grid quote-order-grid">
+            <label>Modelo o SKU, si lo conoce<input name="model" type="text" maxlength="120" /></label>
             <label>
               Cantidad estimada
-              <input name="quantity" type="text" placeholder="100 unidades, 500 conjuntos o una muestra primero" />
+              <input name="quantity" maxlength="120" type="text" placeholder="100 unidades, 500 conjuntos o una muestra primero" />
             </label>
             <label>
               País de entrega o mercado objetivo
-              <input name="market" type="text" placeholder="Estados Unidos, Reino Unido, marca de gimnasio de la UE o club escolar" />
+              <input name="market" maxlength="120" type="text" placeholder="Estados Unidos, Reino Unido, marca de gimnasio de la UE o club escolar" />
             </label>
             <label>
               Fecha deseada de muestra o entrega
-              <input name="timeline" type="text" placeholder="Muestra en octubre, evento el 15 de diciembre" />
+              <input name="timeline" maxlength="160" type="text" placeholder="Muestra en octubre, evento el 15 de diciembre" />
             </label>
           </div>
           <label>
@@ -957,7 +959,7 @@
             <div class="quote-form-grid">
               <label>
                 WhatsApp o teléfono
-                <input name="phone" type="tel" placeholder="+1 555 000 0000" autocomplete="tel" inputmode="tel" />
+                <input name="phone" maxlength="80" type="tel" placeholder="+1 555 000 0000" autocomplete="tel" inputmode="tel" />
               </label>
               <label>
                 Canal de contacto preferido
@@ -995,23 +997,23 @@
             <span>Acepto que mis datos de contacto y del proyecto se utilicen para responder a esta consulta. Consulta el <a href="/es/privacy.html">aviso de privacidad</a>.</span>
           </label>
           <div class="quote-form-actions">
-            <button class="button primary" type="submit" data-server-submit hidden>
+            <button class="button primary" type="submit" data-server-submit hidden disabled>
               <i data-lucide="send"></i>
               Enviar consulta segura
             </button>
-            <button class="button whatsapp" type="button" data-whatsapp-inquiry>
+            <button class="button whatsapp" type="button" data-whatsapp-inquiry disabled>
               <i data-lucide="message-circle"></i>
               Enviar por WhatsApp
             </button>
-            <button class="button secondary" type="button" data-email-inquiry>
+            <button class="button secondary" type="button" data-email-inquiry disabled>
               <i data-lucide="mail-plus"></i>
               Enviar consulta por correo
             </button>
-            <button class="button secondary" type="button" data-copy-inquiry>
+            <button class="button secondary" type="button" data-copy-inquiry disabled>
               <i data-lucide="copy"></i>
               Copiar mi consulta
             </button>
-            <button class="button secondary" type="button" data-share-files hidden>
+            <button class="button secondary" type="button" data-share-files disabled hidden>
               <i data-lucide="share-2"></i>
               Compartir consulta y archivos
             </button>

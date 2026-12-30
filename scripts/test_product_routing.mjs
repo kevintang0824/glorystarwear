@@ -6,6 +6,20 @@ const source = await readFile(new URL("../script.js", import.meta.url), "utf8");
 const contact = await readFile(new URL("../contact.html", import.meta.url), "utf8");
 const productSelect = contact.match(/<select name="product"[^>]*>([\s\S]*?)<\/select>/)?.[1] || "";
 const productOptions = [...productSelect.matchAll(/<option value="([^"]*)"/g)].map((match) => ({ value: match[1] }));
+const pathParser = source.slice(source.indexOf("const parseProductPagePath ="), source.indexOf("const currentPageTopic ="));
+for (const locale of ["", "es/", "fr/", "pt/", "ru/", "zh-cn/"]) {
+  for (const page of ["contact", "index"]) {
+    const html = await readFile(new URL(`../${locale}${page}.html`, import.meta.url), "utf8");
+    const quoteForm = html.match(/<form\b([^>]*data-quote-form[^>]*)>([\s\S]*?)<\/form>/);
+    assert.ok(quoteForm, locale);
+    assert.match(quoteForm[1], /\bmethod="post"/);
+    assert.match(quoteForm[1], /\baction="\/api\/lead"/);
+    assert.doesNotMatch(quoteForm[2], /\bform(?:method|action)=/i);
+    assert.match(quoteForm[2], /<button[^>]*type="submit"[^>]*data-server-submit hidden disabled/);
+    assert.match(quoteForm[2], /name="model" type="text" maxlength="120"/);
+    assert.match(html, /<noscript><p>[^<]+<\/p><\/noscript>/);
+  }
+}
 const definitions = source.slice(source.indexOf("const inquiryPrefillOptions ="), source.indexOf("const inquiryPrefill ="));
 const routes = source.slice(source.indexOf("const getProductInterestForPath ="), source.indexOf("const inquiryContext ="));
 const applyPrefill = source.slice(source.indexOf("const applyInquiryPrefill ="), source.indexOf("quoteForms.forEach(applyInquiryPrefill)"));
@@ -26,7 +40,7 @@ function routing(search = "", initial = {}) {
       removeItem: (key) => values.delete(key),
     },
   });
-  vm.runInContext(`${definitions}\nconst inquiryPrefill = readInquiryPrefill();\n${routes}\n${applyPrefill}\nglobalThis.result = { inquiryPrefill, applyInquiryPrefill, getProductQuoteHref, getProductInterestForPath, readStoredProductDirection, readStoredProductShortlist, parseProductPagePath };`, context);
+  vm.runInContext(`${pathParser}\n${definitions}\nconst inquiryPrefill = readInquiryPrefill();\n${routes}\n${applyPrefill}\nglobalThis.result = { inquiryPrefill, applyInquiryPrefill, getProductQuoteHref, getProductInterestForPath, readStoredProductDirection, readStoredProductShortlist, parseProductPagePath };`, context);
   return context.result;
 }
 

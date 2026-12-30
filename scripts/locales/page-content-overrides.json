@@ -253,7 +253,9 @@
     },
     "contact": {
       "Choose up to 5 files, 20 MB total. This form lists your file names only; use Share Brief + Files on a supported device, attach files in WhatsApp or email, or send a file link. You can also request a quote without a roster.": "Jusqu’à 5 fichiers, 20 Mo au total. Ce formulaire enregistre uniquement les noms de fichiers ; utilisez « Partager le brief et les fichiers » sur un appareil compatible, joignez les fichiers dans WhatsApp ou par e-mail, ou envoyez un lien. Vous pouvez aussi demander un devis sans liste de joueurs.",
-      "2026-12-23": "2026-12-23"
+      "2026-12-23": "2026-12-23",
+      "Model or SKU, if known": "Modèle ou référence, si vous les connaissez",
+      "Enable JavaScript to use the secure inquiry form, or use the email or WhatsApp links above. Include the site product, model, page link, and what you need.": "Activez JavaScript pour utiliser le formulaire sécurisé, ou utilisez les liens e-mail ou WhatsApp ci-dessus. Indiquez le produit du site, le modèle, le lien de la page et votre besoin."
     },
     "quote-checklist": {
       "Club orders and mid-season reorders": "Commandes de club et réassorts en cours de saison",
@@ -293,6 +295,13 @@
       "Sublimation color matching": "Contrôle des couleurs en sublimation",
       "Youth sizing checklist": "Liste de contrôle des tailles jeunes",
       "2026-12-24": "2026-12-24"
+    },
+    "privacy": {
+      "Cloudflare Turnstile helps reduce automated spam. The website validates your brief and stores it in the private Cloudflare D1 inquiry database. The secure form confirms receipt after storage. Cloudflare Email Service sends the inquiry reference, product, requirements, and your name and email address to our sales mailbox so we can reply.": "Cloudflare Turnstile aide à limiter le spam automatisé. Le site valide votre demande et l’enregistre dans sa base privée Cloudflare D1. Le formulaire sécurisé confirme la réception après l’enregistrement. Cloudflare Email Service transmet la référence de la demande, le produit, vos besoins, votre nom et votre adresse e-mail à notre service commercial pour qu’il puisse vous répondre."
+    },
+    "index": {
+      "Model or SKU, if known": "Modèle ou référence, si vous les connaissez",
+      "Enable JavaScript to use the secure inquiry form, or use the email or WhatsApp links above. Include the site product, model, page link, and what you need.": "Activez JavaScript pour utiliser le formulaire sécurisé, ou utilisez les liens e-mail ou WhatsApp ci-dessus. Indiquez le produit du site, le modèle, le lien de la page et votre besoin."
     }
   },
   "es": {
@@ -555,7 +564,9 @@
     },
     "contact": {
       "Choose up to 5 files, 20 MB total. This form lists your file names only; use Share Brief + Files on a supported device, attach files in WhatsApp or email, or send a file link. You can also request a quote without a roster.": "Hasta 5 archivos, 20 MB en total. Este formulario solo registra los nombres de archivo; usa «Compartir detalles y archivos» en un dispositivo compatible, adjunta los archivos en WhatsApp o correo, o envía un enlace. También puedes pedir presupuesto sin plantilla de jugadores.",
-      "2026-12-23": "2026-12-23"
+      "2026-12-23": "2026-12-23",
+      "Model or SKU, if known": "Modelo o SKU, si lo conoce",
+      "Enable JavaScript to use the secure inquiry form, or use the email or WhatsApp links above. Include the site product, model, page link, and what you need.": "Active JavaScript para usar el formulario seguro o utilice los enlaces de correo electrónico o WhatsApp de arriba. Incluya el producto del sitio, el modelo, el enlace de la página y lo que necesita."
     },
     "quote-checklist": {
       "Club orders and mid-season reorders": "Pedidos de club y reposiciones a mitad de temporada",
@@ -595,6 +606,13 @@
       "Sublimation color matching": "Control de color en sublimación",
       "Youth sizing checklist": "Lista de tallas juveniles",
       "2026-12-24": "2026-12-24"
+    },
+    "privacy": {
+      "Cloudflare Turnstile helps reduce automated spam. The website validates your brief and stores it in the private Cloudflare D1 inquiry database. The secure form confirms receipt after storage. Cloudflare Email Service sends the inquiry reference, product, requirements, and your name and email address to our sales mailbox so we can reply.": "Cloudflare Turnstile ayuda a reducir el spam automatizado. El sitio valida su consulta y la guarda en la base de datos privada Cloudflare D1. El formulario seguro confirma la recepción después de guardarla. Cloudflare Email Service envía la referencia, el producto, sus requisitos, su nombre y su correo electrónico a nuestro buzón comercial para que podamos responder."
+    },
+    "index": {
+      "Model or SKU, if known": "Modelo o SKU, si lo conoce",
+      "Enable JavaScript to use the secure inquiry form, or use the email or WhatsApp links above. Include the site product, model, page link, and what you need.": "Active JavaScript para usar el formulario seguro o utilice los enlaces de correo electrónico o WhatsApp de arriba. Incluya el producto del sitio, el modelo, el enlace de la página y lo que necesita."
     }
   },
   "pt": {
@@ -701,7 +719,9 @@
     },
     "contact": {
       "Choose up to 5 files, 20 MB total. This form lists your file names only; use Share Brief + Files on a supported device, attach files in WhatsApp or email, or send a file link. You can also request a quote without a roster.": "Até 5 ficheiros, 20 MB no total. Este formulário regista apenas os nomes dos ficheiros; utilize «Partilhar briefing e ficheiros» num dispositivo compatível, anexe os ficheiros no WhatsApp ou e-mail, ou envie um link. Também pode pedir orçamento sem lista de jogadores.",
-      "2026-12-23": "2026-12-23"
+      "2026-12-23": "2026-12-23",
+      "Model or SKU, if known": "Modelo ou SKU, se souber",
+      "Enable JavaScript to use the secure inquiry form, or use the email or WhatsApp links above. Include the site product, model, page link, and what you need.": "Ative o JavaScript para usar o formulário seguro ou use os links de e-mail ou WhatsApp acima. Inclua o produto do site, o modelo, o link da página e o que você precisa."
     },
     "quote-checklist": {
       "Club orders and mid-season reorders": "Pedidos de clube e reposições no meio da época",
@@ -741,6 +761,13 @@
       "Sublimation color matching": "Controlo de cor em sublimação",
       "Youth sizing checklist": "Lista de tamanhos juvenis",
       "2026-12-24": "2026-12-24"
+    },
+    "privacy": {
+      "Cloudflare Turnstile helps reduce automated spam. The website validates your brief and stores it in the private Cloudflare D1 inquiry database. The secure form confirms receipt after storage. Cloudflare Email Service sends the inquiry reference, product, requirements, and your name and email address to our sales mailbox so we can reply.": "O Cloudflare Turnstile ajuda a reduzir o spam automatizado. O site valida o seu pedido e guarda-o na base de dados privada Cloudflare D1. O formulário seguro confirma a receção após o registo. O Cloudflare Email Service envia a referência do pedido, o produto, os seus requisitos, o seu nome e e-mail para a nossa caixa comercial, para que possamos responder."
+    },
+    "index": {
+      "Model or SKU, if known": "Modelo ou SKU, se souber",
+      "Enable JavaScript to use the secure inquiry form, or use the email or WhatsApp links above. Include the site product, model, page link, and what you need.": "Ative o JavaScript para usar o formulário seguro ou use os links de e-mail ou WhatsApp acima. Inclua o produto do site, o modelo, o link da página e o que você precisa."
     }
   },
   "ru": {
@@ -847,7 +874,9 @@
     },
     "contact": {
       "Choose up to 5 files, 20 MB total. This form lists your file names only; use Share Brief + Files on a supported device, attach files in WhatsApp or email, or send a file link. You can also request a quote without a roster.": "До 5 файлов, суммарно 20 МБ. Эта форма фиксирует только названия файлов; используйте «Поделиться заданием и файлами» на совместимом устройстве, прикрепите файлы в WhatsApp или письме либо отправьте ссылку. Вы также можете запросить расчёт без списка игроков.",
-      "2026-12-23": "2026-12-23"
+      "2026-12-23": "2026-12-23",
+      "Model or SKU, if known": "Модель или артикул, если известны",
+      "Enable JavaScript to use the secure inquiry form, or use the email or WhatsApp links above. Include the site product, model, page link, and what you need.": "Включите JavaScript для использования защищённой формы или воспользуйтесь ссылками на электронную почту или WhatsApp выше. Укажите товар с сайта, модель, ссылку на страницу и ваши требования."
     },
     "quote-checklist": {
       "Club orders and mid-season reorders": "Клубные заказы и дозаказы в течение сезона",
@@ -887,6 +916,13 @@
       "Sublimation color matching": "Контроль цвета при сублимации",
       "Youth sizing checklist": "Чек-лист детских размеров",
       "2026-12-24": "2026-12-24"
+    },
+    "privacy": {
+      "Cloudflare Turnstile helps reduce automated spam. The website validates your brief and stores it in the private Cloudflare D1 inquiry database. The secure form confirms receipt after storage. Cloudflare Email Service sends the inquiry reference, product, requirements, and your name and email address to our sales mailbox so we can reply.": "Cloudflare Turnstile помогает сократить автоматический спам. Сайт проверяет запрос и сохраняет его в закрытой базе Cloudflare D1. Защищённая форма подтверждает получение после сохранения. Cloudflare Email Service отправляет номер запроса, товар, требования, ваше имя и адрес электронной почты в наш отдел продаж, чтобы мы могли вам ответить."
+    },
+    "index": {
+      "Model or SKU, if known": "Модель или артикул, если известны",
+      "Enable JavaScript to use the secure inquiry form, or use the email or WhatsApp links above. Include the site product, model, page link, and what you need.": "Включите JavaScript для использования защищённой формы или воспользуйтесь ссылками на электронную почту или WhatsApp выше. Укажите товар с сайта, модель, ссылку на страницу и ваши требования."
     }
   },
   "zh-cn": {
@@ -993,7 +1029,9 @@
     },
     "contact": {
       "Choose up to 5 files, 20 MB total. This form lists your file names only; use Share Brief + Files on a supported device, attach files in WhatsApp or email, or send a file link. You can also request a quote without a roster.": "最多 5 个文件，总计 20 MB。此表单仅记录文件名；支持分享的设备可使用“分享需求与文件”，也可在 WhatsApp 或邮件中手动添加附件，或发送文件链接。没有球员名单也可先咨询报价。",
-      "2026-12-23": "2026-12-23"
+      "2026-12-23": "2026-12-23",
+      "Model or SKU, if known": "型号或 SKU（如已知）",
+      "Enable JavaScript to use the secure inquiry form, or use the email or WhatsApp links above. Include the site product, model, page link, and what you need.": "请启用 JavaScript 使用安全询盘表单，或使用上方的邮件或 WhatsApp 链接。请注明本站产品、型号、页面链接和您的需求。"
     },
     "quote-checklist": {
       "Club orders and mid-season reorders": "俱乐部订单与赛季中补单",
@@ -1033,6 +1071,13 @@
       "Sublimation color matching": "热升华对色指南",
       "Youth sizing checklist": "青少年尺码核对清单",
       "2026-12-24": "2026-12-24"
+    },
+    "privacy": {
+      "Cloudflare Turnstile helps reduce automated spam. The website validates your brief and stores it in the private Cloudflare D1 inquiry database. The secure form confirms receipt after storage. Cloudflare Email Service sends the inquiry reference, product, requirements, and your name and email address to our sales mailbox so we can reply.": "Cloudflare Turnstile 有助于减少自动垃圾提交。网站校验您的询盘并将其存入私有的 Cloudflare D1 询盘数据库，安全表单在存储成功后确认收到。Cloudflare Email Service 会将询盘编号、产品、需求及您的姓名和邮箱发送至我们的业务邮箱，以便回复。"
+    },
+    "index": {
+      "Model or SKU, if known": "型号或 SKU（如已知）",
+      "Enable JavaScript to use the secure inquiry form, or use the email or WhatsApp links above. Include the site product, model, page link, and what you need.": "请启用 JavaScript 使用安全询盘表单，或使用上方的邮件或 WhatsApp 链接。请注明本站产品、型号、页面链接和您的需求。"
     }
   }
 }

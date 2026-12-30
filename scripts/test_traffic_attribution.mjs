@@ -161,10 +161,16 @@ appContact.saveAnalyticsConsent("granted");
 assert.equal(appContact.events("session_landing").length, 1);
 
 // Exercise the actual outgoing brief builders without sending anything.
-const briefSource = script.slice(script.indexOf("const getInquiryLines ="), script.indexOf("const setFormNote ="));
+const briefSource = script.slice(script.indexOf("const getInquiryProductContext ="), script.indexOf("const setFormNote ="));
 const formValues = new Map(Object.entries({ name: "Synthetic Test", email: "test@example.com", product: "Custom esports jerseys", message: "Synthetic local regression; never submit.", consent: "on" }));
 const form = { querySelector: () => null };
 const briefContext = vm.createContext({
+  URL,
+  document: { referrer: "https://glorystarwears.com/es/products/esports-jerseys.html?private=omit" },
+  window: { location: { origin: "https://glorystarwears.com", pathname: "/es/contact.html" } },
+  siteOrigin: "https://glorystarwears.com",
+  readInquirySource: () => null,
+  parseProductPagePath: (path) => path.includes("/products/") ? { path, slug: "esports-jerseys" } : null,
   FormData: class { get(key) { return formValues.get(key) ?? ""; } },
   readAttribution: () => appContact.pageAttribution,
   pageAttribution: appContact.pageAttribution,
@@ -178,7 +184,15 @@ const briefContext = vm.createContext({
 });
 vm.runInContext(`${briefSource}\nglobalThis.builders = { getInquiryLines, getInquiryPayload };`, briefContext);
 assert.ok(briefContext.builders.getInquiryLines(form).includes("Attribution Basis: referrer"));
+const brief = briefContext.builders.getInquiryLines(form);
+assert.ok(brief.includes("Site: GloryStarWear (glorystarwears.com)"));
+assert.ok(brief.includes("Model / SKU: esports-jerseys"));
+assert.ok(brief.includes("Product URL: https://glorystarwears.com/es/products/esports-jerseys.html"));
+assert.ok(brief.includes(formValues.get("message")));
+assert.ok(!brief.join(" ").includes("private=omit"));
 const payload = briefContext.builders.getInquiryPayload(form);
+assert.equal(payload.productUrl, "https://glorystarwears.com/es/products/esports-jerseys.html");
+assert.equal(payload.model, "esports-jerseys");
 assert.equal(payload.trafficChannel, "organic_search");
 assert.equal(payload.trafficSource, "google");
 assert.equal(payload.projectDetails, formValues.get("message"));

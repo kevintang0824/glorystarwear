@@ -19,7 +19,7 @@
     <title>联系我们，开始您的项目 | GloryStarWear</title>
     <link rel="stylesheet" href="/styles.css?v=20261117-1" />
     <script src="/assets/vendor/lucide.min.js?v=20260722-1" defer></script>
-    <script src="/script.js?v=20261223-1" defer></script>
+    <script src="/script.js?v=20261230-1" defer></script>
     <script src="/assets/language.js?v=20260903-2" defer></script>
     <link rel="alternate" hreflang="en" href="https://glorystarwears.com/contact.html">
     <link rel="alternate" hreflang="fr" href="https://glorystarwears.com/fr/contact.html">
@@ -67,7 +67,8 @@
       <section class="product-hero"><picture><source type="image/avif" srcset="/assets/images/custom-sportswear-consultation-900.avif 900w, /assets/images/custom-sportswear-consultation-1200.avif 1200w, /assets/images/custom-sportswear-consultation.avif 1672w" sizes="100vw" /><img src="/assets/images/custom-sportswear-consultation.jpg" srcset="/assets/images/custom-sportswear-consultation-900.jpg 900w, /assets/images/custom-sportswear-consultation-1200.jpg 1200w, /assets/images/custom-sportswear-consultation.jpg 1672w" sizes="100vw" alt="联系 GloryStarWear，咨询定制运动服与报价" width="1672" height="941" fetchpriority="high" decoding="async"></picture><div class="product-hero-content"><div class="breadcrumb"><a href="/zh-cn/">首页</a><span>/</span><span>联系我们</span></div><p class="eyebrow">开始定制项目</p><h1>联系我们，开始您的项目</h1><p>先告诉我们您想做的产品或问题，并留下联系方式。数量、参考链接和交付要求可以在明确后补充。</p><div class="product-cta-actions"><a class="button primary" href="#quote-form"><i data-lucide="clipboard-pen"></i>填写询盘需求</a><a class="button whatsapp" href="https://wa.me/8618020755949" target="_blank" rel="noreferrer"><i data-lucide="message-circle"></i>通过 WhatsApp 联系</a></div></div></section>
       <section class="contact-section">
         <div class="contact-copy"><p class="eyebrow">销售联系人</p><h2>告诉我们您想定制什么</h2><p>有运动服或队服定制想法？先发来简短问题，数量、文件和生产细节可以稍后补充。</p><div class="contact-methods"><a href="tel:+8618020755949"><i data-lucide="phone"></i>+86 180 2075 5949</a><a href="https://wa.me/8618020755949" target="_blank" rel="noreferrer"><i data-lucide="message-circle"></i>WhatsApp: +86 18020755949</a><a href="mailto:kevin@glorystarwears.com"><i data-lucide="mail"></i>kevin@glorystarwears.com</a></div><nav class="product-shortcuts" aria-label="询盘准备工具"><a href="/zh-cn/quote-checklist.html">准备完整的报价需求</a><a href="/zh-cn/resources/custom-sportswear-cost-lead-time.html">了解成本与交期的确认范围</a><a href="/assets/downloads/sportswear-supplier-quote-comparison.csv" download="sportswear-supplier-quote-comparison.csv" data-resource-download="sportswear-supplier-quote-comparison">下载供应商对比表 CSV</a></nav></div>
-        <form class="quote-form" id="quote-form" data-quote-form data-lead-endpoint="/api/lead" aria-label="定制运动服询盘表单">
+        <noscript><p>请启用 JavaScript 使用安全询盘表单，或使用上方的邮件或 WhatsApp 链接。请注明本站产品、型号、页面链接和您的需求。</p></noscript>
+        <form class="quote-form" id="quote-form" method="post" action="/api/lead" data-quote-form data-lead-endpoint="/api/lead" aria-label="定制运动服询盘表单">
           <div class="quote-form-heading"><span>先填写基本信息</span><strong>安全提交询盘，或通过 WhatsApp、邮件联系</strong></div>
           <div class="quote-progress" data-quote-progress>
             <div><strong data-quote-progress-label>已完成 0 / 5 项必填信息</strong><span>姓名、邮箱、产品、需求和同意声明</span></div>
@@ -84,8 +85,8 @@
             </button>
           </div>
           <div class="quote-form-grid">
-            <label>姓名<input name="name" type="text" placeholder="您的姓名" autocomplete="name" required /></label>
-            <label>工作邮箱<input name="email" type="email" placeholder="you@brand.com" autocomplete="email" inputmode="email" required /></label>
+            <label>姓名<input name="name" type="text" placeholder="您的姓名" autocomplete="name" maxlength="120" required /></label>
+            <label>工作邮箱<input name="email" type="email" placeholder="you@brand.com" autocomplete="email" inputmode="email" maxlength="180" required /></label>
           </div>
           <label>产品或项目意向<select name="product" required=""><option value="">请选择产品类别</option><option value="Private label activewear program">自有品牌运动服项目</option><option value="Private label gym clothing">自有品牌健身服</option><option value="Custom teamwear program">定制队服项目</option><option value="Custom esports jerseys">定制电竞队服</option><option value="Custom sublimated teamwear">定制热升华队服</option><option value="Low MOQ launch planning">小批量首单规划</option><option value="Cost and lead-time review">成本与交期评估</option><option value="Supplier quote comparison">供应商报价对比</option><option value="Supplier capability review">供应商能力评估</option><option value="Supplier verification and documents">供应商核验与文件资料</option><option value="Sampling and approval support">打样与样品确认支持</option><option value="Tech pack review and development">技术包审核与产品开发</option><option value="Artwork and decoration review">图案与标志工艺评估</option><option value="Fabric selection and performance testing">面料选择与性能测试</option><option value="Packaging and label handoff">包装和标签交接</option><option value="Quality and inspection planning">质量与验货规划</option><option value="Yoga wear">瑜伽服</option><option value="Custom sports bras">定制运动内衣</option><option value="Custom compression base layers">定制压缩打底服</option><option value="Yoga leggings">瑜伽紧身裤</option><option value="Seamless activewear">无缝运动服</option><option value="Pilates activewear">普拉提运动服</option><option value="Athleisure">运动休闲服</option><option value="Training wear">训练服</option><option value="Custom outdoor training outerwear">定制户外训练外套</option><option value="Private label gym leggings">自有品牌健身紧身裤</option><option value="Basketball wear">篮球服</option><option value="Football kits">足球队服套装</option><option value="Soccer uniforms">足球队服</option><option value="Custom futsal uniforms">定制五人制足球队服</option><option value="Flag football uniforms">腰旗橄榄球队服</option><option value="Custom team polo shirts">定制团队 Polo 衫</option><option value="Volleyball uniforms">排球队服</option><option value="Volleyball teamwear program">排球队服整队采购方案</option><option value="Custom beach volleyball uniforms">定制沙滩排球队服</option><option value="Custom referee uniforms">定制裁判服</option><option value="Running wear">跑步服装</option><option value="Custom track and field uniforms">定制田径队服</option><option value="Custom running shorts">定制跑步短裤</option><option value="Custom rowing uniforms">定制赛艇队服</option><option value="Custom cycling skinsuits">定制骑行连体服</option><option value="Custom triathlon suits">定制铁人三项连体服</option><option value="Custom motocross jerseys">定制越野摩托车骑行上衣</option><option value="Custom fishing apparel">定制钓鱼服</option><option value="Tennis and pickleball apparel">网球与匹克球服装</option><option value="Custom table tennis uniforms">定制乒乓球队服</option><option value="Badminton uniforms">羽毛球队服</option><option value="Custom padel apparel">定制板式网球服</option><option value="Golf apparel">高尔夫服装</option><option value="Baseball and softball teamwear">棒球和垒球队服</option><option value="Baseball uniforms">棒球队服</option><option value="Softball uniforms">垒球队服</option><option value="Rugby uniforms">英式橄榄球队服</option><option value="Field hockey uniforms">曲棍球队服</option><option value="Custom handball uniforms">定制手球队服</option><option value="Custom bowling shirts">定制保龄球衫</option><option value="Custom darts shirts">定制飞镖比赛衫</option><option value="Custom ultimate jerseys">定制极限飞盘队服</option><option value="Custom weightlifting singlets">定制举重连体服</option><option value="Swimwear and water sports">泳装与水上运动服</option><option value="Combat sports apparel">格斗运动服</option><option value="Custom boxing apparel">定制拳击服</option><option value="Accessories">运动配件</option><option value="Packaging and one-stop service">包装和一站式服务</option><option value="Other custom sportswear">其他定制运动服</option></select></label>
           <label>项目想法或问题<textarea name="message" rows="4" maxlength="3000" placeholder="例如：想定制品牌健身套装，或俱乐部足球队服。希望了解打样和订购方案。" aria-describedby="quote-message-help" required></textarea><small id="quote-message-help">先写简短需求即可，也可以补充已经确定的细节。</small></label>
@@ -97,9 +98,10 @@
                 <label>产品开发方式<select name="developmentRoute"><option value="">选择或确认开发方式</option><option value="Not sure yet — recommend a route">尚未确定，请推荐开发方式</option><option value="Light customization from an existing direction">基于现有款式进行轻定制</option><option value="OEM from our tech pack">按我们的技术包进行 OEM 生产</option><option value="ODM from references and requirements">按参考资料与需求进行 ODM 开发</option><option value="Repeat or reorder of an approved style">已确认款式的返单或补单</option></select></label>
               </div>
               <div class="quote-form-grid quote-order-grid">
-                <label>预计采购数量<input name="quantity" type="text" placeholder="例如：100 件、500 套，或先打样" /></label>
-                <label>收货国家或目标市场<input name="market" type="text" placeholder="例如：美国、英国、欧盟健身品牌或学校俱乐部" /></label>
-                <label>期望样衣完成或交货日期<input name="timeline" type="text" placeholder="例如：10 月完成样衣，12 月 15 日用于活动" /></label>
+                <label>型号或 SKU（如已知）<input name="model" type="text" maxlength="120" /></label>
+                <label>预计采购数量<input name="quantity" maxlength="120" type="text" placeholder="例如：100 件、500 套，或先打样" /></label>
+                <label>收货国家或目标市场<input name="market" maxlength="120" type="text" placeholder="例如：美国、英国、欧盟健身品牌或学校俱乐部" /></label>
+                <label>期望样衣完成或交货日期<input name="timeline" maxlength="160" type="text" placeholder="例如：10 月完成样衣，12 月 15 日用于活动" /></label>
               </div>
             </div>
           </details>
@@ -114,7 +116,7 @@
           <details class="quote-form-more">
             <summary><span><i data-lucide="list-plus"></i>补充联系偏好</span><small>WhatsApp、回复方式与通话预约</small></summary>
             <div class="quote-form-grid">
-              <label>WhatsApp 或电话号码<input name="phone" type="tel" placeholder="+1 555 000 0000" autocomplete="tel" inputmode="tel" /></label>
+              <label>WhatsApp 或电话号码<input name="phone" maxlength="80" type="tel" placeholder="+1 555 000 0000" autocomplete="tel" inputmode="tel" /></label>
               <label>首选联系渠道<select name="preferredContact"><option value="">无偏好</option><option value="Email">电子邮件</option><option value="WhatsApp">WhatsApp</option><option value="Phone call">电话</option><option value="Video call">视频通话</option></select></label>
               <label>通话预约<select name="callRequest"><option value="">暂不预约通话</option><option value="Request a 15-minute introduction">预约 15 分钟初步沟通</option><option value="Request a 30-minute project review">预约 30 分钟项目沟通</option><option value="Request a factory or evidence video call">申请工厂或资料核验视频沟通</option></select></label>
             </div>
@@ -122,11 +124,11 @@
           <div class="turnstile-field" data-turnstile-container hidden><div data-turnstile-widget></div><small>人机验证用于防范自动垃圾询盘。您也可以通过 WhatsApp、邮件或复制需求摘要继续联系。</small></div>
           <label class="quote-consent"><input name="consent" type="checkbox" required /><span>我同意使用所填写的联系方式与项目资料回复本次询盘。请阅读 <a href="/zh-cn/privacy.html">隐私说明</a>.</span></label>
           <div class="quote-form-actions">
-            <button class="button primary" type="submit" data-server-submit hidden><i data-lucide="send"></i>安全提交询盘</button>
-            <button class="button whatsapp" type="button" data-whatsapp-inquiry><i data-lucide="message-circle"></i>通过 WhatsApp 发送</button>
-            <button class="button secondary" type="button" data-email-inquiry><i data-lucide="mail-plus"></i>通过邮件发送询盘</button>
-            <button class="button secondary" type="button" data-copy-inquiry><i data-lucide="copy"></i>复制需求摘要</button>
-            <button class="button secondary" type="button" data-share-files hidden><i data-lucide="share-2"></i>分享需求与文件</button>
+            <button class="button primary" type="submit" data-server-submit hidden disabled><i data-lucide="send"></i>安全提交询盘</button>
+            <button class="button whatsapp" type="button" data-whatsapp-inquiry disabled><i data-lucide="message-circle"></i>通过 WhatsApp 发送</button>
+            <button class="button secondary" type="button" data-email-inquiry disabled><i data-lucide="mail-plus"></i>通过邮件发送询盘</button>
+            <button class="button secondary" type="button" data-copy-inquiry disabled><i data-lucide="copy"></i>复制需求摘要</button>
+            <button class="button secondary" type="button" data-share-files disabled hidden><i data-lucide="share-2"></i>分享需求与文件</button>
           </div>
           <p class="form-note" data-form-note role="status" aria-live="polite">先完成五项必填信息。安全提交可用时可直接发送，也可通过 WhatsApp 或邮件发送需求。</p>
           <div class="quote-next-step" aria-label="发送需求后的处理流程"><strong>提交后会发生什么</strong><span>1. 我们确认收到需求。</span><span>2. 我们核对待补充资料和项目范围。</span><span>3. 我们回复适合的评估、打样或报价安排；通话预约需经回复确认。</span></div>

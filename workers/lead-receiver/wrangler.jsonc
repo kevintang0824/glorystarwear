@@ -24,7 +24,13 @@
       "migrations_dir": "migrations"
     }
   ],
+  "send_email": [
+    {
+      "name": "LEAD_NOTIFICATION_EMAIL",
+      "destination_address": "kevin@glorystarwears.com"
+    }
+  ],
   "triggers": {
-    "crons": ["0 3 * * *"]
+    "crons": ["*/5 * * * *", "0 3 * * *"]
   }
 }

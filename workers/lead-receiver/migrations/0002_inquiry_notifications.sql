@@ -1,0 +1,10 @@
+ALTER TABLE leads ADD COLUMN model TEXT NOT NULL DEFAULT '';
+ALTER TABLE leads ADD COLUMN product_url TEXT NOT NULL DEFAULT '';
+ALTER TABLE leads ADD COLUMN project_details TEXT NOT NULL DEFAULT '';
+ALTER TABLE leads ADD COLUMN payload_hash TEXT;
+ALTER TABLE leads ADD COLUMN notification_state TEXT CHECK (notification_state IN ('pending', 'sending', 'sent', 'review'));
+ALTER TABLE leads ADD COLUMN notification_attempts INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE leads ADD COLUMN notification_due_at INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE leads ADD COLUMN notification_error TEXT;
+ALTER TABLE leads ADD COLUMN notification_message_id TEXT;
+CREATE INDEX lead_notifications_due_idx ON leads(notification_state, notification_due_at);

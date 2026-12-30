@@ -95,7 +95,7 @@ try {
       };
     }
     deliveryCalls.push({ url: String(url), options });
-    return { ok: true, status: 201 };
+    return Response.json({ ok: true, leadId: JSON.parse(options.body).lead.leadId }, { status: 201 });
   };
 
   const successResponse = new MockResponse();
@@ -151,7 +151,7 @@ try {
   assert.equal(legacyResponse.body.ok, true);
 
   let retryCount = 0;
-  globalThis.fetch = async (url) => {
+  globalThis.fetch = async (url, options) => {
     if (String(url).includes("/turnstile/v0/siteverify")) {
       return {
         ok: true,
@@ -160,7 +160,7 @@ try {
       };
     }
     retryCount += 1;
-    return retryCount === 1 ? { ok: false, status: 503 } : { ok: true, status: 201 };
+    return retryCount === 1 ? { ok: false, status: 503 } : Response.json({ ok: true, leadId: JSON.parse(options.body).lead.leadId }, { status: 201 });
   };
   const retryResponse = new MockResponse();
   await leadHandler(request("POST", validLead), retryResponse);
@@ -197,6 +197,23 @@ try {
   await leadHandler(request("POST", { ...validLead, payloadVersion: 3 }), unsupportedVersionResponse);
   assert.equal(unsupportedVersionResponse.statusCode, 400);
   assert.equal(unsupportedVersionResponse.body.error, "invalid_lead");
+
+  for (const receipt of [{ ok: true }, { ok: false, leadId: validLead.submissionId }, { ok: true, leadId: "71f0db0e-36a1-4703-a5db-475eb93db043" }]) {
+    globalThis.fetch = async (url) => String(url).includes("/siteverify")
+      ? Response.json({ success: true, hostname: "glorystarwears.com" })
+      : Response.json(receipt, { status: 201 });
+    const unconfirmed = new MockResponse();
+    await leadHandler(request("POST", validLead), unconfirmed);
+    assert.equal(unconfirmed.statusCode, 502);
+    assert.equal(unconfirmed.body.leadId, undefined);
+  }
+
+  globalThis.fetch = async () => assert.fail("Invalid inquiries must never reach an external service");
+  for (const invalid of [{ name: {} }, { name: "  " }, { projectDetails: " ".repeat(4) }, { model: "x".repeat(121) }]) {
+    const validation = new MockResponse();
+    await leadHandler(request("POST", { ...validLead, ...invalid }), validation);
+    assert.equal(validation.statusCode, 400);
+  }
 
   console.log("Lead flow contract tests passed.");
 } finally {

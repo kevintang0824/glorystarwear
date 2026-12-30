@@ -13,7 +13,7 @@ const calls = [];
 globalThis.fetch = async (url, options) => {
   calls.push({ url: String(url), options });
   if (String(url).includes("siteverify")) return Response.json({ success: true, hostname: "glorystarwears.com" });
-  return Response.json({ ok: true }, { status: 201 });
+  return Response.json({ ok: true, leadId: JSON.parse(options.body).lead.leadId }, { status: 201 });
 };
 const payload = {
   payloadVersion: 2, submissionId: "d5163dbe-7f62-4abf-9a31-2e7be64f4c35",

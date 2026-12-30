@@ -3,6 +3,8 @@ const menuToggle = document.querySelector("[data-menu-toggle]");
 const mobileNav = document.querySelector("[data-mobile-nav]");
 const quoteForms = document.querySelectorAll("[data-quote-form]");
 const catalogGrid = document.querySelector("[data-catalog-grid]");
+const siteOrigin = "https://glorystarwears.com";
+const salesEmail = "kevin@glorystarwears.com";
 const whatsappNumber = "8618020755949";
 const isContactPage = window.location.pathname.endsWith("/contact.html");
 const isThankYouPage = window.location.pathname.endsWith("/thank-you.html");
@@ -482,7 +484,8 @@ const trackEvent = (eventName, details = {}) => {
 const validLeadId = (value) => typeof value === "string"
   && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 
-const isConfirmedLeadResponse = (response, result) => response?.ok === true && result?.ok === true && validLeadId(result.leadId);
+const isConfirmedLeadResponse = (response, result, submissionId) => response?.ok === true
+  && result?.ok === true && validLeadId(result.leadId) && (!submissionId || result.leadId === submissionId);
 
 const storeLeadReceipt = ({ leadId, pendingFileCount = 0 } = {}) => {
   if (!validLeadId(leadId)) return false;
@@ -609,7 +612,7 @@ const renderLeadReceipt = (leadReceipt) => {
   }
   if (primaryActionLabel) primaryActionLabel.textContent = localeText("receipt_whatsapp", "Add Details on WhatsApp");
   const emailAction = document.querySelector("[data-thank-you-email]");
-  if (emailAction) emailAction.href = `mailto:kevin@glorystarwears.com?subject=${encodeURIComponent(`GloryStarWear ${followupText || localeText("receipt_title", "Inquiry Received")}`)}`;
+  if (emailAction) emailAction.href = `mailto:${salesEmail}?subject=${encodeURIComponent(`GloryStarWear ${followupText || localeText("receipt_title", "Inquiry Received")}`)}`;
   if (unconfirmedGuidance) unconfirmedGuidance.hidden = true;
   if (confirmedGuidance) confirmedGuidance.hidden = false;
 };
@@ -762,11 +765,18 @@ const synchronizeQuoteLinks = () => {
     link.href = isContactPage ? "#quote-form" : destination.href;
   });
 };
+const parseProductPagePath = (path) => {
+  if (typeof path !== "string") return null;
+  const match = path.match(/^\/(?:(fr|es|pt|ru|zh-cn)\/)?products\/([a-z0-9]+(?:-[a-z0-9]+)*)\.html$/);
+  return match ? { path, locale: match[1] || "", slug: match[2] } : null;
+};
+
 const currentPageTopic = document.title.split("|")[0].trim() || "custom sportswear";
 const contextualWhatsAppText = [
   `Hi GloryStarWear, I am interested in ${currentPageTopic}.`,
-  `Page: ${window.location.origin}${window.location.pathname}`,
-  "Please share MOQ, sample cost, lead time, and quote details.",
+  `Product model or page reference: ${parseProductPagePath(window.location.pathname)?.slug || currentPageTopic}`,
+  `Page: ${siteOrigin}${window.location.pathname}`,
+  "Requirements: Please share MOQ, sample cost, lead time, and quote details.",
 ].join("\n");
 const defaultWhatsAppText = encodeURIComponent(contextualWhatsAppText);
 
@@ -844,6 +854,12 @@ document.querySelectorAll(`a[href^="https://wa.me/${whatsappNumber}"]`).forEach(
     link.href = target.toString();
   }
 });
+
+if (parseProductPagePath(window.location.pathname)) {
+  document.querySelectorAll(`a[href="mailto:${salesEmail}"]`).forEach((link) => {
+    link.href = `mailto:${salesEmail}?subject=${encodeURIComponent(`GloryStarWear inquiry - ${currentPageTopic}`)}&body=${defaultWhatsAppText}`;
+  });
+}
 
 const setMobileMenu = (isOpen) => {
   mobileNav?.classList.toggle("is-open", isOpen);
@@ -1060,12 +1076,6 @@ const readStoredBuyerPath = () => {
     // Continue without a stored buyer path when storage is unavailable.
   }
   return "";
-};
-
-const parseProductPagePath = (path) => {
-  if (typeof path !== "string") return null;
-  const match = path.match(/^\/(?:(fr|es|pt|ru|zh-cn)\/)?products\/([a-z0-9]+(?:-[a-z0-9]+)*)\.html$/);
-  return match ? { path, locale: match[1] || "", slug: match[2] } : null;
 };
 
 const readStoredProductDirection = () => {
@@ -1572,6 +1582,32 @@ const getQuoteReadiness = (form) => {
   }
 };
 
+const getInquiryProductContext = (data) => {
+  const direction = isContactPage ? readStoredProductDirection() : null;
+  const source = isContactPage ? readInquirySource() : null;
+  const referrer = document.referrer ? new URL(document.referrer) : null;
+  const previousProduct = !source && referrer && referrer.origin === window.location.origin ? referrer.pathname : "";
+  const page = parseProductPagePath(direction?.sourcePath || source?.path || previousProduct || window.location.pathname);
+  return {
+    model: String(data.get("model") || "").trim() || direction?.label || page?.slug || String(data.get("product") || ""),
+    productUrl: siteOrigin + (page?.path || localizedSitePath("/products/")),
+    direction,
+  };
+};
+
+const inquiryUrlWithoutQuery = (value) => {
+  try {
+    const url = new URL(value);
+    if (["https:", "http:"].includes(url.protocol)) return url.origin + url.pathname;
+    if (url.protocol === "android-app:" && url.hostname === "com.google.android.googlequicksearchbox") {
+      return url.protocol + "//" + url.hostname + url.pathname;
+    }
+    return "";
+  } catch {
+    return "";
+  }
+};
+
 const getInquiryLines = (form) => {
   const data = new FormData(form);
   const referenceFiles = [...(form.querySelector("[data-reference-files]")?.files || [])];
@@ -1580,18 +1616,12 @@ const getInquiryLines = (form) => {
     .join(", ");
   const attribution = readAttribution() || pageAttribution;
   const trafficAttribution = classifyAttribution(attribution);
-  const campaign = Object.entries(attribution?.campaign || {})
-    .map(([name, value]) => `${name}=${value}`)
-    .join(" | ");
   const attributionLines = [
     `Source Channel: ${trafficAttribution.channel}`,
     `Source Platform: ${trafficAttribution.source}`,
     `Attribution Basis: ${trafficAttribution.basis}`,
-    campaign ? `Campaign: ${campaign}` : "",
-    attribution?.landingPage ? `Landing Page: ${attribution.landingPage}` : "",
-    attribution?.referrer ? `Referrer: ${attribution.referrer}` : "",
   ].filter(Boolean);
-  const productDirection = isContactPage ? readStoredProductDirection() : null;
+  const { model, productUrl, direction: productDirection } = getInquiryProductContext(data);
   const productShortlist = readStoredProductShortlist()
     .map((item) => `${item.label} (${item.path})`)
     .join(" | ");
@@ -1605,7 +1635,10 @@ const getInquiryLines = (form) => {
     `WhatsApp or Phone: ${data.get("phone") || "Not provided"}`,
     `Buyer Type: ${data.get("buyerType") || "Not provided"}`,
     `Development Route: ${data.get("developmentRoute") || "Not sure yet"}`,
+    "Site: GloryStarWear (glorystarwears.com)",
     `Product Interest: ${data.get("product")}`,
+    `Model / SKU: ${model}`,
+    `Product URL: ${productUrl}`,
     `Product Direction: ${productDirection?.label || "Not specified"}`,
     `Product Shortlist: ${productShortlist || "None"}`,
     `Fabric Shortlist: ${fabricShortlist || "None"}`,
@@ -1631,7 +1664,7 @@ const getInquiryPayload = (form) => {
   const referenceFileNames = referenceFiles
     .map((file) => file.name.replace(/[\r\n\t]/g, " ").slice(0, 120))
     .join(", ");
-  const productDirection = isContactPage ? readStoredProductDirection() : null;
+  const { model, productUrl, direction: productDirection } = getInquiryProductContext(data);
   const productShortlist = readStoredProductShortlist()
     .map((item) => `${item.label} (${item.path})`)
     .join(" | ");
@@ -1655,16 +1688,10 @@ const getInquiryPayload = (form) => {
   ].join("\n");
   const attribution = readAttribution() || pageAttribution;
   const trafficAttribution = classifyAttribution(attribution);
-  let submissionId = quoteSubmissionIds.get(form) || "";
-  if (!submissionId && typeof crypto.randomUUID === "function") {
-    submissionId = crypto.randomUUID();
-    quoteSubmissionIds.set(form, submissionId);
-  }
-
-  return {
+  const payload = {
     payloadVersion: 2,
-    submissionId,
-    turnstileToken: turnstileStates.get(form)?.token || "",
+    model,
+    productUrl,
     name: data.get("name"),
     email: data.get("email"),
     phone: data.get("phone"),
@@ -1685,12 +1712,22 @@ const getInquiryPayload = (form) => {
     companyWebsite: data.get("companyWebsite"),
     consent: data.get("consent") === "on",
     sourcePage: getInquirySource(),
-    landingPage: attribution?.landingPage || "",
-    referrer: attribution?.referrer || "",
+    landingPage: inquiryUrlWithoutQuery(attribution?.landingPage),
+    referrer: inquiryUrlWithoutQuery(attribution?.referrer),
     trafficChannel: trafficAttribution.channel,
     trafficSource: trafficAttribution.source,
     campaign: attribution?.campaign || {},
   };
+
+  // An unchanged retry reuses its receipt ID even with a fresh verification
+  // token. An edited brief must never receive the receipt for its older data.
+  const snapshot = JSON.stringify(payload);
+  let attempt = quoteSubmissionIds.get(form);
+  if (attempt?.snapshot !== snapshot) {
+    attempt = { snapshot, id: crypto.randomUUID() };
+    quoteSubmissionIds.set(form, attempt);
+  }
+  return { ...payload, submissionId: attempt.id, turnstileToken: turnstileStates.get(form)?.token || "" };
 };
 
 const setFormNote = (form, message, state) => {
@@ -1787,7 +1824,7 @@ const setupTurnstile = async (form, siteKey) => {
     size: "flexible",
     callback: (token) => {
       state.token = token;
-      if (canUpdateNote()) setFormNote(form, localeText("verify_complete", "Human verification complete. You can submit the inquiry securely."), "success");
+      if (canUpdateNote()) setFormNote(form, localeText("verify_complete", "Human verification complete. You can submit the inquiry securely."), "opening");
     },
     "expired-callback": () => {
       state.token = "";
@@ -1882,6 +1919,7 @@ const createSecureSubmissionController = (form, endpoint, submitButton) => {
         await setupTurnstile(form, status.turnstileSiteKey);
         available = true;
         submitButton.hidden = false;
+        submitButton.disabled = false;
         retryButton.hidden = true;
         setFormNote(form, localeText("secure_ready", "Secure form connected. Complete the human verification, then submit your inquiry."), "opening");
         return true;
@@ -1907,25 +1945,31 @@ const createQuoteSubmissionController = (form, endpoint, submitButton, connectio
   let confirmed = false;
   const perform = async () => {
     if (!validate("secure")) return false;
-    if (!connection.available && !await connection.initialize()) return false;
+    if (!connection.available) {
+      if (!await connection.initialize() || !validate("secure")) return false;
+    }
     if (!turnstileStates.get(form)?.token) {
       setFormNote(form, localeText("verify", "Complete the human verification before secure submission, or use WhatsApp or email."), "error");
       return false;
     }
 
     const data = new FormData(form);
+    const pendingFileCount = getReferenceFiles(form).length;
+    const controls = [...form.elements].filter((field) => !field.disabled && field !== submitButton);
     submitButton.disabled = true;
     form.setAttribute("aria-busy", "true");
     setFormNote(form, localeText("sending", "Sending your inquiry securely. Please keep this page open."), "opening");
     let result;
     try {
+      const payload = getInquiryPayload(form);
+      controls.forEach((field) => { field.disabled = true; });
       const reply = await fetchJsonWithTimeout(endpoint, {
         method: "POST", mode: "cors", cache: "no-store",
         headers: { Accept: "application/json", "Content-Type": "application/json" },
-        body: JSON.stringify(getInquiryPayload(form)),
+        body: JSON.stringify(payload),
       }, 18000);
       result = reply.result;
-      if (!isConfirmedLeadResponse(reply.response, result)) {
+      if (!isConfirmedLeadResponse(reply.response, result, payload.submissionId)) {
         throw new Error(result?.error || `HTTP ${reply.response.status}`);
       }
     } catch {
@@ -1936,11 +1980,13 @@ const createQuoteSubmissionController = (form, endpoint, submitButton, connectio
       submitButton.disabled = false;
       try { resetTurnstile(form); } catch { /* Other send routes and entered fields remain available. */ }
       return false;
+    } finally {
+      controls.forEach((field) => { field.disabled = false; });
     }
 
     confirmed = true;
     form.setAttribute("data-inquiry-confirmed", "true");
-    const receiptSaved = storeLeadReceipt({ leadId: result.leadId, pendingFileCount: getReferenceFiles(form).length });
+    const receiptSaved = storeLeadReceipt({ leadId: result.leadId, pendingFileCount });
     try {
       trackEvent("lead_submit_success", { form_location: window.location.pathname, product_interest: data.get("product") || "" });
     } catch { /* A telemetry failure cannot undo server-confirmed receipt. */ }
@@ -2161,7 +2207,19 @@ quoteForms.forEach((form, formIndex) => {
   updateQuoteProgress();
   updateQuoteReadiness();
 
+  const validationMessage = localeText("quote_correct_fields", "Complete or correct the highlighted fields before sending.");
+  const nameInput = form.elements.namedItem("name");
+  const projectInput = form.elements.namedItem("message");
+  const emailInput = form.elements.namedItem("email");
+  const referenceLinkInput = form.querySelector("[data-reference-link]");
   const validateQuoteForm = (sendMethod) => {
+    [nameInput, projectInput].forEach((field) => {
+      field.setCustomValidity(field.value && !field.value.trim() ? validationMessage : "");
+    });
+    emailInput.setCustomValidity(emailInput.value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.value.trim()) ? validationMessage : "");
+    if (referenceLinkInput) {
+      referenceLinkInput.setCustomValidity(referenceLinkInput.value && !/^https?:\/\//i.test(referenceLinkInput.value) ? validationMessage : "");
+    }
     if (form.checkValidity()) return true;
     const invalidFieldElements = [...form.querySelectorAll("input, select, textarea")]
       .filter((field) => !field.checkValidity());
@@ -2186,7 +2244,12 @@ quoteForms.forEach((form, formIndex) => {
   const referenceFileInput = form.querySelector("[data-reference-files]");
   const referenceFileStatus = form.querySelector("[data-reference-file-status]");
   const shareFilesButton = form.querySelector("[data-share-files]");
-  const referenceLinkInput = form.querySelector("[data-reference-link]");
+  [nameInput, projectInput, emailInput, referenceLinkInput].forEach((field) => {
+    field?.addEventListener("input", () => field.setCustomValidity(""));
+  });
+  form.querySelectorAll("[data-whatsapp-inquiry], [data-email-inquiry], [data-copy-inquiry], [data-share-files]").forEach((button) => {
+    button.disabled = false;
+  });
 
   referenceFileInput?.addEventListener("change", () => {
     const files = getReferenceFiles(form);
@@ -2254,6 +2317,8 @@ quoteForms.forEach((form, formIndex) => {
   }
 
   const quoteSubmission = createQuoteSubmissionController(form, leadEndpoint, serverSubmitButton, secureSubmission, validateQuoteForm);
+  // Run one validation path for clicks, Enter, autofill changes and fallbacks.
+  form.noValidate = true;
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     quoteSubmission.submit();
@@ -2307,7 +2372,7 @@ quoteForms.forEach((form, formIndex) => {
       cta_location: "form",
       product_interest: data.get("product") || "",
     });
-    window.location.href = `mailto:kevin@glorystarwears.com?subject=${subject}&body=${body}`;
+    window.location.href = `mailto:${salesEmail}?subject=${subject}&body=${body}`;
   });
 
   form.querySelector("[data-copy-inquiry]")?.addEventListener("click", async (event) => {

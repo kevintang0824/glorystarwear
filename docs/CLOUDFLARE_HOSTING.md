@@ -14,7 +14,7 @@ The user approved completing the real Turnstile checkbox and submitting a clearl
 - `www.glorystarwears.com`: Worker `glorystarwear-www`, permanent redirect preserving path and query.
 - Inquiry availability and submission: same-origin `/api/lead`.
 - Private receiver: `glorystarwear-lead-receiver`, existing custom domain `lead-webhook.glorystarwears.com`.
-- Existing database: `glorystarwear-leads`; no database migration or replacement.
+- Existing database: `glorystarwear-leads`. The inquiry notification release adds migration `0002_inquiry_notifications.sql`. See [Lead Form Setup](LEAD_FORM_SETUP.md) for release ordering and mail configuration.
 - Existing Turnstile widget: `glorystarwears.com secure inquiry`.
 
 The website uses Workers Static Assets with asset-first routing. Static HTML, images, stylesheets and scripts do not invoke the public gateway. Only `/api/*` runs the gateway first. Exact `.html` routes and directory canonicals are preserved using `html_handling: none` plus generated `_redirects` rewrites. This avoids Cloudflare's default redirects from `.html` to extensionless URLs.

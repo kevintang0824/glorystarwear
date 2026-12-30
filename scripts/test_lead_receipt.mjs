@@ -79,7 +79,7 @@ for (const [index, locale] of ["en", "fr", "es", "pt", "ru", "zh-cn"].entries())
     const events = [];
     const document = { title: "Inquiry Status", querySelector: node };
     const localeText = (name, fallback) => translations[name] || fallback;
-    const context = vm.createContext({ document, localeText, whatsappNumber: "8618020755949", isThankYouPage: true, readLeadReceipt: () => receipt, trackEvent: (name) => events.push(name) });
+    const context = vm.createContext({ document, localeText, whatsappNumber: "8618020755949", salesEmail: "kevin@glorystarwears.com", isThankYouPage: true, readLeadReceipt: () => receipt, trackEvent: (name) => events.push(name) });
     vm.runInContext(renderer, context);
     if (!receipt) {
       assert.equal(document.title, "Inquiry Status");

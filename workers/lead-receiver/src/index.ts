@@ -5,6 +5,9 @@ type Lead = {
   email: string;
   phone: string;
   product: string;
+  model: string;
+  productUrl: string;
+  projectDetails: string;
   quantity: string;
   market: string;
   timeline: string;
@@ -78,7 +81,18 @@ const secretsMatch = async (provided: string, expected: string) => {
   return crypto.subtle.timingSafeEqual(providedHash, expectedHash);
 };
 
-const cleanText = (value: unknown, maximumLength: number) => String(value || "").trim().slice(0, maximumLength);
+const cleanText = (value: unknown, maximumLength: number) =>
+  typeof value === "string" ? value.trim().slice(0, maximumLength) : "";
+
+const cleanProductUrl = (value: unknown) => {
+  try {
+    const url = new URL(cleanText(value, 500));
+    if (url.origin === "https://glorystarwears.com" && /^\/(?:[a-z0-9.-]+\/)*[a-z0-9.-]*$/.test(url.pathname)) {
+      return url.origin + url.pathname;
+    }
+  } catch { /* Use the canonical contact URL below. */ }
+  return "https://glorystarwears.com/contact.html";
+};
 
 const cleanCampaign = (value: unknown) => {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
@@ -99,12 +113,15 @@ const readLeadEvent = (value: unknown): LeadEvent | null => {
 
   const input = payload.lead as Record<string, unknown>;
   const lead: Lead = {
-    leadId: cleanText(input.leadId, 80),
+    leadId: cleanText(input.leadId, 80).toLowerCase(),
     receivedAt: cleanText(input.receivedAt, 40),
     name: cleanText(input.name, 120),
     email: cleanText(input.email, 180).toLowerCase(),
     phone: cleanText(input.phone, 80),
     product: cleanText(input.product, 120),
+    model: cleanText(input.model, 120),
+    productUrl: cleanProductUrl(input.productUrl),
+    projectDetails: cleanText(input.projectDetails, 3000),
     quantity: cleanText(input.quantity, 120),
     market: cleanText(input.market, 120),
     timeline: cleanText(input.timeline, 160),
@@ -144,12 +161,15 @@ const checkRateLimit = async (env: Env, email: string) => {
   return count <= 5;
 };
 
-const saveLead = async (env: Env, lead: Lead) => env.DB.prepare(
+const saveLead = (env: Env, lead: Lead, payloadHash: string) => env.DB.prepare(
   `INSERT OR IGNORE INTO leads (
     lead_id, received_at, retention_until, name, email, phone, product, quantity, market,
     timeline, message, source_page, landing_page, referrer, traffic_channel, traffic_source,
-    campaign_json
-  ) VALUES (?, ?, datetime(?, '+365 days'), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    campaign_json, model, product_url, project_details, payload_hash, notification_state
+  ) VALUES (
+    ?, ?, datetime(?, '+365 days'), ?, ?, ?, ?, ?, ?,
+    ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending'
+  )`,
 ).bind(
   lead.leadId,
   lead.receivedAt,
@@ -168,9 +188,113 @@ const saveLead = async (env: Env, lead: Lead) => env.DB.prepare(
   lead.trafficChannel,
   lead.trafficSource,
   JSON.stringify(lead.campaign),
+  lead.model,
+  lead.productUrl,
+  lead.projectDetails,
+  payloadHash,
 ).run();
 
-const handleRequest = async (request: Request, env: Env & { SITE_LEAD_WEBHOOK_SECRET?: string }) => {
+type ReceiverEnv = Env & {
+  LEAD_WEBHOOK_SECRET?: string;
+  SITE_LEAD_WEBHOOK_SECRET?: string;
+  LEAD_NOTIFICATION_FROM?: string;
+};
+
+const notificationTo = "kevin@glorystarwears.com";
+const retryableMailErrors = new Set(["E_RATE_LIMIT_EXCEEDED", "E_DAILY_LIMIT_EXCEEDED"]);
+type Notification = {
+  lead_id: string;
+  name: string;
+  email: string;
+  product: string;
+  model: string;
+  product_url: string;
+  project_details: string;
+  message: string;
+  notification_attempts: number;
+};
+
+const finishNotification = (env: ReceiverEnv, lead: Notification, state: string, dueAt: number, error: string | null, messageId: string | null) =>
+  env.DB.prepare(`UPDATE leads SET notification_state = ?, notification_due_at = ?, notification_error = ?, notification_message_id = ?
+    WHERE lead_id = ? AND notification_state = 'sending' AND notification_attempts = ?`)
+    .bind(state, dueAt, error, messageId, lead.lead_id, lead.notification_attempts).run();
+
+const sendPendingNotifications = async (env: ReceiverEnv) => {
+  const now = Math.floor(Date.now() / 1000);
+  // An interrupted send may already have reached the provider. Review its
+  // outcome before releasing it for another attempt.
+  await env.DB.prepare(`UPDATE leads SET notification_state = 'review', notification_error = 'send_interrupted'
+    WHERE notification_state = 'sending' AND notification_due_at <= ?`).bind(now).run();
+
+  const mail = env.LEAD_NOTIFICATION_EMAIL;
+  const from = env.LEAD_NOTIFICATION_FROM?.trim();
+  if (!mail || !from || from.toLowerCase() === notificationTo) {
+    console.warn("Lead email notification configuration is unavailable");
+    return;
+  }
+
+  const { results: pending } = await env.DB.prepare(`SELECT lead_id FROM leads
+    WHERE notification_state = 'pending' AND notification_due_at <= ? AND retention_until > datetime('now')
+    ORDER BY notification_due_at, received_at LIMIT 10`).bind(now).all<{ lead_id: string }>();
+
+  for (const { lead_id } of pending) {
+    const lead = await env.DB.prepare(`UPDATE leads SET notification_state = 'sending',
+      notification_attempts = notification_attempts + 1, notification_due_at = ?
+      WHERE lead_id = ? AND notification_state = 'pending' AND notification_due_at <= ? AND retention_until > datetime('now')
+      RETURNING lead_id, name, email, product, model, product_url, project_details, message, notification_attempts`)
+      .bind(now + 900, lead_id, now).first<Notification>();
+    if (!lead) continue;
+
+    let messageId: string;
+    try {
+      const result = await mail.send({
+        from,
+        to: notificationTo,
+        subject: `GloryStarWear inquiry ${lead.lead_id}`,
+        text: [
+          "Website: GloryStarWear (glorystarwears.com)",
+          `Inquiry reference: ${lead.lead_id}`,
+          `Product: ${lead.product}`,
+          `Model / SKU: ${lead.model || lead.product}`,
+          `Product URL: ${lead.product_url}`,
+          `Buyer: ${lead.name} <${lead.email}>`,
+          "",
+          "Requirements:",
+          lead.project_details || lead.message,
+        ].join("\n"),
+      });
+      if (!result?.messageId) {
+        await finishNotification(env, lead, "review", 0, "missing_provider_receipt", null);
+        continue;
+      }
+      messageId = result.messageId;
+    } catch (error) {
+      const code = error && typeof error === "object" && "code" in error ? error.code : null;
+      const retryableCode = typeof code === "string" && retryableMailErrors.has(code) ? code : null;
+      const retry = retryableCode && lead.notification_attempts < 5;
+      const delay = 900 * 2 ** (lead.notification_attempts - 1);
+      await finishNotification(env, lead, retry ? "pending" : "review", retry ? now + delay : 0,
+        retryableCode || "provider_review_required", null);
+      continue;
+    }
+    await finishNotification(env, lead, "sent", 0, null, messageId);
+  }
+};
+
+const readExistingLead = (env: Env, leadId: string) =>
+  env.DB.prepare("SELECT payload_hash, email, product, message FROM leads WHERE lead_id = ?")
+    .bind(leadId).first<{ payload_hash: string | null; email: string; product: string; message: string }>();
+
+const duplicateReceipt = (existing: NonNullable<Awaited<ReturnType<typeof readExistingLead>>>, lead: Lead, payloadHash: string) => {
+  const matches = existing.payload_hash === null
+    ? existing.email === lead.email && existing.product === lead.product && existing.message === lead.message
+    : existing.payload_hash === payloadHash;
+  return matches
+    ? json({ ok: true, leadId: lead.leadId, duplicate: true })
+    : json({ ok: false, error: "inquiry_revision_conflict" }, 409);
+};
+
+const handleRequest = async (request: Request, env: ReceiverEnv) => {
   const url = new URL(request.url);
 
   if (request.method === "GET" && url.pathname === "/health") {
@@ -214,31 +338,43 @@ const handleRequest = async (request: Request, env: Env & { SITE_LEAD_WEBHOOK_SE
   const event = readLeadEvent(input);
   if (!event) return json({ ok: false, error: "invalid_lead" }, 400);
 
-  if (!(await checkRateLimit(env, event.lead.email))) {
-    return json({ ok: false, error: "rate_limited" }, 429);
+  const { lead } = event;
+  const { receivedAt: _receivedAt, ...content } = lead;
+  const payloadHash = await sha256Hex(JSON.stringify(content));
+  const existing = await readExistingLead(env, lead.leadId);
+  if (existing) return duplicateReceipt(existing, lead, payloadHash);
+
+  if (!(await checkRateLimit(env, lead.email))) {
+    const concurrentlyStored = await readExistingLead(env, lead.leadId);
+    return concurrentlyStored ? duplicateReceipt(concurrentlyStored, lead, payloadHash) :
+      json({ ok: false, error: "rate_limited" }, 429);
   }
 
-  const result = await saveLead(env, event.lead);
-  const duplicate = Number(result.meta.changes || 0) === 0;
-  console.log(JSON.stringify({ message: "lead stored", leadId: event.lead.leadId, duplicate }));
-  return json({ ok: true, leadId: event.lead.leadId, duplicate }, duplicate ? 200 : 201);
+  const result = await saveLead(env, lead, payloadHash);
+  if (!result.success) return json({ ok: false, error: "internal_error" }, 500);
+  if (!result.meta.changes) {
+    const concurrentlyStored = await readExistingLead(env, lead.leadId);
+    return concurrentlyStored ? duplicateReceipt(concurrentlyStored, lead, payloadHash) :
+      json({ ok: false, error: "internal_error" }, 500);
+  }
+  return json({ ok: true, leadId: lead.leadId, duplicate: false }, 201);
 };
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: ReceiverEnv): Promise<Response> {
     try {
       return await handleRequest(request, env);
-    } catch (error) {
-      console.error(JSON.stringify({
-        message: "lead receiver request failed",
-        error: error instanceof Error ? error.message : "unknown_error",
-        path: new URL(request.url).pathname,
-      }));
+    } catch {
+      console.error("Lead receiver request failed");
       return json({ ok: false, error: "internal_error" }, 500);
     }
   },
 
-  async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
+  async scheduled(controller: ScheduledController, env: ReceiverEnv): Promise<void> {
+    if (controller.cron === "*/5 * * * *") {
+      await sendPendingNotifications(env);
+      return;
+    }
     const results = await env.DB.batch([
       env.DB.prepare("DELETE FROM leads WHERE retention_until <= datetime('now')"),
       env.DB.prepare("DELETE FROM lead_rate_limits WHERE bucket_start < ?").bind(Math.floor(Date.now() / 900_000) - 96),
@@ -249,4 +385,4 @@ export default {
       deletedRateLimitBuckets: Number(results[1]?.meta.changes || 0),
     }));
   },
-} satisfies ExportedHandler<Env>;
+} satisfies ExportedHandler<ReceiverEnv>;

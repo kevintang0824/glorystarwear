@@ -32,7 +32,21 @@ const readBody = (request) => {
   }
 };
 
-const cleanText = (value, maximumLength) => String(value || "").trim().slice(0, maximumLength);
+const cleanText = (value, maximumLength) => typeof value === "string" ? value.trim().slice(0, maximumLength) : "";
+
+const cleanInquiryUrl = (value, siteOnly = false) => {
+  try {
+    const url = new URL(cleanText(value, 500));
+    if (!siteOnly && url.protocol === "android-app:" && url.hostname === "com.google.android.googlequicksearchbox") {
+      return url.protocol + "//" + url.hostname + url.pathname;
+    }
+    if (!["https:", "http:"].includes(url.protocol)) return "";
+    if (siteOnly && (url.origin !== "https://glorystarwears.com" || !/^\/(?:[a-z0-9.-]+\/)*[a-z0-9.-]*$/.test(url.pathname))) return "";
+    return url.origin + url.pathname;
+  } catch {
+    return "";
+  }
+};
 
 const cleanCampaign = (campaign) => {
   if (!campaign || typeof campaign !== "object" || Array.isArray(campaign)) return {};
@@ -116,6 +130,7 @@ module.exports = async function leadHandler(request, response, environment = pro
   }
 
   if (request.method === "GET") {
+    // The availability probe has no parameters and never reads inquiry data.
     return response.status(200).json({
       configured: receiverConfigured,
       turnstileSiteKey: receiverConfigured ? turnstileSiteKey : "",
@@ -147,6 +162,9 @@ module.exports = async function leadHandler(request, response, environment = pro
   }
 
   const body = readBody(request);
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return response.status(400).json({ ok: false, error: "invalid_lead" });
+  }
   if (cleanText(body.companyWebsite, 200)) {
     return response.status(202).json({ ok: true });
   }
@@ -156,7 +174,7 @@ module.exports = async function leadHandler(request, response, environment = pro
       ? 1
       : Number(body.payloadVersion),
     leadId: /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(cleanText(body.submissionId, 80))
-      ? cleanText(body.submissionId, 80)
+      ? cleanText(body.submissionId, 80).toLowerCase()
       : randomUUID(),
     receivedAt: new Date().toISOString(),
     name: cleanText(body.name, 120),
@@ -166,23 +184,28 @@ module.exports = async function leadHandler(request, response, environment = pro
     developmentRoute: cleanText(body.developmentRoute, 180),
     briefReadiness: cleanBriefReadiness(body.briefReadiness),
     product: cleanText(body.product, 120),
+    model: cleanText(body.model, 120),
+    productUrl: cleanInquiryUrl(body.productUrl, true),
     quantity: cleanText(body.quantity, 120),
     market: cleanText(body.market, 120),
     timeline: cleanText(body.timeline, 160),
     projectDetails: cleanText(body.projectDetails, 3000),
     message: cleanText(body.message, 12000),
     sourcePage: cleanText(body.sourcePage, 500),
-    landingPage: cleanText(body.landingPage, 500),
-    referrer: cleanText(body.referrer, 500),
+    landingPage: cleanInquiryUrl(body.landingPage),
+    referrer: cleanInquiryUrl(body.referrer),
     trafficChannel: cleanText(body.trafficChannel, 80),
     trafficSource: cleanText(body.trafficSource, 120),
     campaign: cleanCampaign(body.campaign),
   };
 
-  const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email);
+  const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email)
+    && typeof body.email === "string" && body.email.trim().length <= 180;
+  const fieldsFit = Object.entries({ name: 120, product: 120, model: 120, phone: 80, quantity: 120, market: 120, timeline: 160, projectDetails: 3000, message: 12000 })
+    .every(([field, limit]) => body[field] == null || typeof body[field] === "string" && body[field].trim().length <= limit);
   const supportedPayloadVersion = lead.payloadVersion === 1 || lead.payloadVersion === 2;
   const versionedRequiredFieldsPresent = lead.payloadVersion < 2 || Boolean(lead.projectDetails);
-  if (!supportedPayloadVersion || !lead.name || !validEmail || !versionedRequiredFieldsPresent || !lead.product || !lead.message || body.consent !== true) {
+  if (!fieldsFit || !supportedPayloadVersion || !lead.name || !validEmail || !versionedRequiredFieldsPresent || !lead.product || !lead.message || body.consent !== true) {
     return response.status(400).json({ ok: false, error: "invalid_lead" });
   }
 
@@ -223,9 +246,16 @@ module.exports = async function leadHandler(request, response, environment = pro
           headers: webhookHeaders,
           body: webhookBody,
           signal: AbortSignal.timeout(3500),
+          redirect: "error",
         });
-        deliveryConfirmed = webhookResponse.ok;
-        if (!deliveryConfirmed && webhookResponse.status < 500) break;
+        if (webhookResponse.ok) {
+          const receipt = await webhookResponse.json().catch(() => null);
+          deliveryConfirmed = receipt?.ok === true && receipt.leadId === lead.leadId;
+        } else if (webhookResponse.status < 500) {
+          if (webhookResponse.status === 409) return response.status(409).json({ ok: false, error: "inquiry_revision_conflict" });
+          if (webhookResponse.status === 429) return response.status(429).json({ ok: false, error: "rate_limited" });
+          break;
+        }
       } catch {
         // Retry one transient network failure with the same idempotent lead ID.
       }
